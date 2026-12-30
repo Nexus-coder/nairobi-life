@@ -52,7 +52,7 @@ try {
       recording.push(sim.snapshot())
     }
     const before = sim.serialize().join(',')
-    const view = sceneView(document.querySelector('canvas'))
+    const view = await sceneView(document.querySelector('canvas'))
     let calls = 0,
       tris = 0,
       previous = 0
@@ -88,6 +88,7 @@ try {
     }
     const p95 = (values) => values.sort((a, b) => a - b)[Math.floor(values.length * 0.95)]
     return {
+      renderer: view.canvas.dataset.renderer,
       frozen: before === sim.serialize().join(','),
       frames: frames.length,
       maxCalls: calls,

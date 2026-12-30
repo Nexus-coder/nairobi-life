@@ -14,6 +14,8 @@ import type { Point } from '../input/move'
 // Original K7 livery. Merge rigid pieces once to keep vehicle draw calls down.
 function matatu(paint: string, accent: string) {
   const root = new T.Group()
+  const body = new T.Group()
+  root.add(body)
   const pieces: T.BufferGeometry[] = []
   const ink = '#192438',
     glass = '#24445b',
@@ -30,7 +32,9 @@ function matatu(paint: string, accent: string) {
     tilt = 0,
     round = false,
   ) {
-    const g = round ? new T.CylinderGeometry(0.5, 0.5, 1, 14).rotateX(Math.PI / 2) : new T.BoxGeometry()
+    const g = round
+      ? new T.CylinderGeometry(0.5, 0.5, 1, 14).rotateX(Math.PI / 2)
+      : new T.BoxGeometry()
     g.scale(w, h, d)
     g.rotateZ(tilt)
     g.translate(x, y, z)
@@ -47,7 +51,20 @@ function matatu(paint: string, accent: string) {
   block(0, 0.47, 0, 5.76, 0.18, 2.15, ink)
   block(0, 0.073, 0, 5.75, 0.028, 2.35, '#423744')
   block(2.81, 0.86, 0, 0.03, 0.35, 0.92, ink)
+  // Rear window trim, registration plate, roof rails and a high stop light.
+  block(-2.78, 1.31, 0, 0.065, 0.11, 2.07, gold)
+  block(-2.81, 0.84, 0, 0.06, 0.22, 0.62, gold)
+  block(-2.85, 0.84, 0, 0.02, 0.082, 0.45, ink)
+  block(-2.836, 0.58, 0, 0.05, 0.042, 2.08, accent)
+  block(-2.81, 2.34, 0, 0.05, 0.075, 0.69, '#ff483c')
+  for (const x of [-1.97, -0.65, 0.65, 1.97]) block(x, 2.57, 0, 0.08, 0.072, 1.68, ink)
   for (const s of [-1, 1]) {
+    block(-0.04, 2.61, s * 0.82, 4.77, 0.092, 0.077, ink)
+    block(-2.846, 1.038, s * 0.86, 0.022, 0.11, 0.284, gold)
+    block(-2.846, 0.774, s * 0.86, 0.022, 0.086, 0.284, white)
+    block(-2.78, 1.64, s * 0.932, 0.062, 0.616, 0.077, accent)
+    block(2.04, 0.921, s * 1.066, 0.272, 0.065, 0.05, ink)
+    block(1.34, 0.878, s * 1.063, 0.031, 0.62, 0.033, ink)
     for (const x of [-2.7, -1.68, -0.68, 0.32, 1.32, 2.55])
       block(x, 1.76, s * 1.03, 0.095, 1.06, 0.08, ink)
     block(0, 1.23, s * 1.06, 5.62, 0.15, 0.035, gold)
@@ -57,15 +74,30 @@ function matatu(paint: string, accent: string) {
     block(2.8, 0.93, 0.8 * s, 0.06, 0.24, 0.46, white)
     block(-2.81, 0.93, 0.86 * s, 0.05, 0.44, 0.28, '#ff4539')
     block(2.45, 1.68, s * 1.18, 0.19, 0.33, 0.32, ink)
-    for (const x of [-1.77, 1.77]) {
-      block(x, 0.46, s * 1.05, 0.86, 0.86, 0.25, '#171c27', 0, true)
-      block(x, 0.46, s * 1.186, 0.48, 0.48, 0.035, white, 0, true)
-      block(x, 0.46, s * 1.21, 0.23, 0.23, 0.036, ink, 0, true)
-    }
   }
-  const geo = mergeGeometries(pieces)
-  root.add(new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true })))
-  for (const piece of pieces) piece.dispose()
+  const finish = () => {
+    const geo = mergeGeometries(pieces)
+    for (const piece of pieces) piece.dispose()
+    pieces.length = 0
+    return geo
+  }
+  const material = new T.MeshLambertMaterial({ vertexColors: true })
+  body.add(new T.Mesh(finish(), material))
+  // Both ends of the axle share a pivot. The visible spokes rotate with distance.
+  for (const s of [-1, 1]) {
+    block(0, 0, s * 1.05, 0.86, 0.86, 0.25, '#171c27', 0, true)
+    block(0, 0, s * 1.186, 0.53, 0.53, 0.035, white, 0, true)
+    block(0, 0, s * 1.21, 0.439, 0.439, 0.023, ink, 0, true)
+    for (let i = 0; i < 3; i++) block(0, 0, s * 1.225, 0.45, 0.053, 0.021, white, (i * Math.PI) / 3)
+    block(0, 0, s * 1.246, 0.173, 0.173, 0.04, accent, 0, true)
+  }
+  const axle = finish()
+  const wheels = [-1.77, 1.77].map((x) => {
+    const wheel = new T.Mesh(axle, material)
+    wheel.position.set(x, 0.46, 0)
+    root.add(wheel)
+    return wheel
+  })
   const c = document.createElement('canvas')
   c.width = 512
   c.height = 100
@@ -85,25 +117,36 @@ function matatu(paint: string, accent: string) {
     const sign = new T.Mesh(new T.PlaneGeometry(2.44, 0.48), label)
     sign.rotation.y = s > 0 ? 0 : Math.PI
     sign.position.set(0.13, 0.86, s * 1.09)
-    root.add(sign)
+    body.add(sign)
     const panel = new T.Mesh(new T.PlaneGeometry(1.76, 0.36), label)
     panel.rotation.y = (s * Math.PI) / 2
     panel.position.set(s > 0 ? 2.625 : -2.78, 2.07, 0)
-    root.add(panel)
+    body.add(panel)
   }
-  return root
+  return {
+    root,
+    roll(distance: number) {
+      for (const wheel of wheels) wheel.rotation.z -= distance / 0.43
+      body.position.y = Math.sin(wheels[0].rotation.z * 0.59) * 0.012
+    },
+  }
 }
 
 export function traffic(scene: T.Scene) {
   const vans = [matatu('#ad2566', '#31e6cb'), matatu('#087e89', '#ff803b')]
-  scene.add(...vans)
+  scene.add(...vans.map((van) => van.root))
   const drops = new Float32Array(500 * 6)
   const rainGeo = new T.BufferGeometry()
   const position = new T.BufferAttribute(drops, 3)
   rainGeo.setAttribute('position', position)
   const rain = new T.LineSegments(
     rainGeo,
-    new T.LineBasicMaterial({ color: '#c6ecff', transparent: true, opacity: 0.58, depthWrite: false }),
+    new T.LineBasicMaterial({
+      color: '#c6ecff',
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+    }),
   )
   rain.frustumCulled = false
   scene.add(rain)
@@ -119,7 +162,7 @@ export function traffic(scene: T.Scene) {
     const turn = Math.max(0, (schedule.phase - arrival) / (interval - arrival)) * Math.PI
     let passenger: T.Group | undefined
     stations.forEach((stage, i) => {
-      const van = vans[i ^ schedule.east]
+      const { root: van, roll } = vans[i ^ schedule.east]
       const dir = i === 0 ? 1 : -1
       const { xCm, zCm } = onRoad(stage, schedule.offset)
       const x = xCm / 100 + dir * 2.5 * Math.sin(turn)
@@ -133,9 +176,15 @@ export function traffic(scene: T.Scene) {
       // Yield visually to a pedestrian crossing the lane. Catch up gradually
       // after they clear it, without changing the timetable or player position.
       const yieldDistance =
-        !from && !reset && Math.abs(z - p.z) < 1.9 && ahead > 0 ? Math.max(0, ahead - 3.8) : Infinity
-      van.position.x += dir * Math.min(gap * k, reset ? Infinity : dt * 9, yieldDistance)
-      van.position.z += (z - van.position.z) * k
+        !from && !reset && Math.abs(z - p.z) < 1.9 && ahead > 0
+          ? Math.max(0, ahead - 3.8)
+          : Infinity
+      const dx = dir * Math.min(gap * k, reset ? Infinity : dt * 9, yieldDistance)
+      const dz = (z - van.position.z) * k
+      const travel = Math.hypot(dx, dz)
+      if (dt && travel < 3) roll(travel)
+      van.position.x += dx
+      van.position.z += dz
       van.rotation.y = (i === 0 ? 0 : Math.PI) - turn
       if (from === stage) passenger = van
     })

@@ -11,6 +11,7 @@
     "bench:render": "node tools/bench/render.mjs",
     "test:week": "tsx tests/week.browser.ts",
     "test:m6": "node tests/m6.mjs",
+    "test:renderer": "node tests/renderer.mjs",
     "test:browser": "node tests/browser.mjs"
   },
   "dependencies": {

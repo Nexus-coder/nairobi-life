@@ -32,8 +32,8 @@ async function start() {
   if (!response.ok) throw Error('Missing district module')
   const bytes = await response.arrayBuffer()
   const sim = createPort(bytes)
-  const canvas = document.querySelector<HTMLCanvasElement>('#game')!
-  const view = sceneView(canvas)
+  const view = await sceneView(document.querySelector<HTMLCanvasElement>('#game')!)
+  const { canvas } = view
   const root = createRoot(hud)
   const debug = new URLSearchParams(location.search).has('stats')
   const player = { ...world.spawn }
@@ -747,7 +747,7 @@ async function start() {
           (xs.sort((a, b) => a - b)[Math.floor(xs.length * 0.95)] ?? 0).toFixed(1)
         if (debug)
           stats =
-            Math.round(fps) +
+            canvas.dataset.renderer + ' • ' + Math.round(fps) +
             ' FPS • ' +
             calls +
             ' calls • ' +
@@ -769,5 +769,5 @@ async function start() {
   requestAnimationFrame(frame)
 }
 start().catch((e) => {
-  hud.textContent = 'Could not start the district. Enable WebGL 2 and run npm run dev. ' + e.message
+  hud.textContent = 'Could not start the district. Use a browser with WebGPU or WebGL 2. ' + e.message
 })

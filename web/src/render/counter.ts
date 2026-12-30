@@ -1,3 +1,5 @@
+import { characterBatches, walker } from './character'
+import type { DistrictRenderer } from './renderer'
 import * as T from 'three'
 import type { Snapshot } from '../sim-port'
 import { queueSize } from '../sim-port/shop'
@@ -99,31 +101,12 @@ export function counterView() {
   }
   part(5.8, -1.16, 3.2, 2.2, 0.46, 3.2, ink)
   part(5.8, -0.91, 3.2, 1.92, 0.1, 2.7, teal)
-  const customers = Array.from({ length: 3 }, (_, i) => {
-    const g = new T.Group()
-    scene.add(g)
-    const skin = ['#9d5736', '#713824', '#ac6442'][i]
-    const shirt = part(0, -0.17, 0, 1.7, 2.36, 1.03, teal, cube, g)
-    part(0, 1.45, 0, 1.23, 1.32, 1.18, skin, cylinder, g)
-    part(0, 2.13, -0.11, 1.5, 0.83, 1.45, ink, round, g)
-    if (i === 1) part(-0.18, 2.57, -0.2, 0.98, 0.93, 0.97, '#cf564e', round, g)
-    if (i === 2) part(0, 2.2, 0.15, 1.55, 0.29, 1.82, gold, cylinder, g)
-    part(0, 0.82, 0.39, 0.69, 0.34, 0.58, skin, cylinder, g)
-    part(0, 0.24, 0.54, 0.11, 1.29, 0.04, cream, cube, g)
-    for (const s of [-1, 1]) {
-      part(0.23 * s, 1.56, 0.566, 0.11, 0.14, 0.08, ink, cube, g)
-      part(0.23 * s, 1.73, 0.566, 0.22, 0.047, 0.07, ink, cube, g)
-      part(0.61 * s, 1.44, 0.05, 0.22, 0.31, 0.24, skin, round, g)
-      part(0.79 * s, 0.24, 0.18, 0.54, 1, 0.91, shirt.material.color.getStyle(), cylinder, g)
-      part(0.78 * s, -0.65, 0.42, 0.49, 0.5, 1.5, skin, cylinder, g).rotation.x = Math.PI / 2
-    }
-    part(0, 1.19, 0.587, 0.29, 0.05, 0.05, '#552824', cube, g)
-    for (const s of [-1, 1])
-      part(s * 0.16, 1.23, 0.587, 0.1, 0.049, 0.05, '#552824', cube, g).rotation.z = s * 0.65
-    g.scale.setScalar(i ? 0.74 : 1)
-    g.position.set([4.3, 6.5, 2.55][i], 0, i ? -3.8 : -0.55)
-    return { g, shirt }
-  })
+  const customers = [6, 8, 7].map((id) => walker(id, true))
+  const drawQueue = characterBatches(
+    scene,
+    customers.map((customer) => customer.root),
+  )
+  let lastServed = -1
   const picked = wrap.map((_, i) => {
     const g = new T.Group()
     scene.add(g)
@@ -140,16 +123,30 @@ export function counterView() {
     scene.add(mesh)
   }
   let phase = 0
-  return (renderer: T.WebGLRenderer, shift: NonNullable<Snapshot['shop']>, dt: number) => {
+  return (renderer: DistrictRenderer, shift: NonNullable<Snapshot['shop']>, dt: number) => {
     phase += dt
     pile.visible = shift.weight > 0
     pile.scale.y = shift.weight * 0.21
-    customers.forEach(({ g, shirt }, i) => {
-      g.visible = shift.served + i < queueSize
-      g.rotation.y = Math.sin(phase * 1.6 + i) * 0.15
-      g.position.y = Math.sin(phase * 3 + i) * 0.03
-      shirt.material.color.set([teal, gold, '#e15950', '#91499e'][(i + shift.served) % 4])
+    // Move the next customer up to the worktop between sales.
+    customers.forEach((customer, i) => {
+      const slot = (i - (shift.served % customers.length) + customers.length) % customers.length
+      const { root, shirt } = customer
+      root.visible = shift.served + slot < queueSize
+      const k =
+        lastServed < 0 || shift.served < lastServed || (slot === 2 && shift.served !== lastServed)
+          ? 1
+          : 1 - Math.exp(-dt * 9)
+      const size = T.MathUtils.lerp(root.scale.y, slot ? 2.26 : 3.19, k)
+      root.scale.setScalar(size)
+      root.position.x += ([4.3, 6.5, 2.59][slot] - root.position.x) * k
+      root.position.y = 1.44 - size * 1.604
+      root.position.z += ((slot ? -3.8 : -0.55) - root.position.z) * k
+      root.rotation.y = Math.sin(phase * 1.6 + i) * 0.1
+      shirt.set([teal, gold, '#e15950', '#91499e'][(slot + shift.served) % 4])
+      customer.pose(phase, dt)
     })
+    lastServed = shift.served
+    drawQueue(camera)
     picked.forEach((g, i) => {
       g.visible = shift.picked && shift.order.item === i
       if (!g.visible) {

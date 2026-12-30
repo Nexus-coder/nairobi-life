@@ -4,12 +4,14 @@ Explore Mtaa wa Stima, a fictional estate inspired by Nairobi. Make rent by deli
 
 ## Play the 3D district
 
-Use Node 22.12+ and a WebGL 2 browser. Both Blood 0.0.26 modules are included.
+Use Node 22.12+ and a browser with WebGPU or WebGL 2. Both Blood 0.0.26 modules are included.
 
 ```sh
 npm ci
 npm run dev
 ```
+
+The district prefers WebGPU on localhost and HTTPS. It uses WebGL 2 when WebGPU is unavailable. For diagnostics, add `?stats` to the game URL to see the active renderer during play, or `?renderer=webgl&stats` to use WebGL 2 directly. Changing the renderer leaves your save intact on the same origin.
 
 Open the local address Vite prints. Choose **Start my story** to pick a name, appearance, background and dream. You arrive at Stage A with a bag, KSh 1,500 and one contact. Follow the gold marker round the shops to the green door. Enter Stima Court, check the calendar, then step outside for breakfast at Wanjiru’s. She points you towards work.
 
