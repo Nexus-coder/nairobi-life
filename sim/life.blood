@@ -1,0 +1,47 @@
+namespace district
+
+// One point is measured in ticks per hour. This preserves fractional drain on save.
+// Return energy and fullness as two 32-bit words. Duration > 1 is sleep.
+@export("district_needs")
+pub fn needs(energy: u32, fullness: u32, duration: u32, hour: u32, drain: u32, hunger: u32, recovery: u32, low: u32) -> u64 {
+    if hour == 0 || hour > 10000 || duration > 24 * hour || energy > 100 * hour || fullness > 100 * hour || drain > 100 || hunger > 100 || recovery > 100 || low > 100 {
+        return std.u64.MAX
+    }
+    let food = fullness - std.num.min(fullness, duration * hunger)
+    let cost = if fullness < low * hour { drain * 2 } else { drain }
+    let next = if duration > 1 {
+        std.num.min(100 * hour, energy + duration * recovery)
+    } else {
+        energy - std.num.min(energy, cost)
+    }
+    next.to_u64() + food.to_u64() * 4294967296
+}
+
+// Check the room and radius before applying any interaction.
+// High word holds fullness, low word holds cash. Small negative i64s are errors.
+@export("district_use")
+pub fn use_target(x: u32, z: u32, tx: u32, tz: u32, radius: u32, inside: u32, room: u32, cash: u32, food: u32, price: u32, gain: u32, cap: u32) -> u64 {
+    if x > 24000 || tx > 24000 || z > 10000 || tz > 10000 || radius > 1000 || cap > 1000000 || food > cap || gain > cap {
+        return std.u64.MAX
+    }
+    let dx = std.num.max(x, tx) - std.num.min(x, tx)
+    let dz = std.num.max(z, tz) - std.num.min(z, tz)
+    if room != inside || dx * dx + dz * dz > radius * radius {
+        return std.u64.MAX
+    }
+    if cash < price { return std.u64.MAX - 1 }
+    if gain > 0 && food == cap { return std.u64.MAX - 2 }
+    (cash - price).to_u64() + std.num.min(cap, food + gain).to_u64() * 4294967296
+}
+
+test "hunger doubles awake cost and mat sleep caps energy" {
+    assert needs(90, 0, 1, 900, 15, 5, 8, 20) == 60
+    assert needs(3, 0, 1, 900, 15, 5, 8, 20) == 0
+    assert needs(80000, 0, 7200, 900, 3, 5, 8, 20) == 90000
+}
+
+test "a meal requires proximity and enough money" {
+    assert use_target(0, 0, 201, 0, 200, 0, 0, 50, 0, 50, 25, 100) == std.u64.MAX
+    assert use_target(0, 0, 200, 0, 200, 0, 0, 49, 0, 50, 25, 100) == std.u64.MAX - 1
+    assert use_target(0, 0, 200, 0, 200, 0, 0, 50, 80, 50, 25, 100) == 429496729600
+}

@@ -1,0 +1,53 @@
+{
+  "dispatch": { "x": 80, "z": 66.4 },
+  "doors": {
+    "mill": {
+      "x": 85,
+      "z": 78.5,
+      "side": -1,
+      "name": "Njeri",
+      "landmark": "Posho Mill",
+      "color": "#256ab8"
+    },
+    "radio": {
+      "x": 100,
+      "z": 58.5,
+      "side": -1,
+      "name": "Otieno",
+      "landmark": "Radio Repair",
+      "color": "#cf4d36"
+    },
+    "tailor": {
+      "x": 157,
+      "z": 68,
+      "side": 1,
+      "name": "Zuri",
+      "landmark": "East Tailors",
+      "color": "#22835e"
+    },
+    "salon": {
+      "x": 59,
+      "z": 78,
+      "side": -1,
+      "name": "Atieno",
+      "landmark": "Salama Salon",
+      "color": "#9d3567"
+    },
+    "print": {
+      "x": 121,
+      "z": 74.5,
+      "side": 1,
+      "name": "Kamau",
+      "landmark": "Print House",
+      "color": "#343a82"
+    },
+    "bakery": {
+      "x": 185,
+      "z": 73,
+      "side": -1,
+      "name": "Nasra",
+      "landmark": "Sunrise Bakery",
+      "color": "#bd6222"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+namespace nairobi_life
+
+test "matatu payday books rent, commute, food and income" {
+    let r = step(State { cash: 6000, energy: 100, day: 1 }, 1)
+    assert r.code == 0
+    assert r.state.cash == 1950
+    assert r.state.energy == 88
+    assert r.state.day == 2
+}
+
+test "walk is cheaper but more tiring" {
+    let s = State { cash: 1000, energy: 100, day: 2 }
+    let a = step(s, 0)
+    let b = step(s, 1)
+    assert a.state.cash == b.state.cash + 100
+    assert a.state.energy < b.state.energy
+}
+
+test "no money cannot advance" {
+    let r = step(State { cash: 100, energy: 80, day: 2 }, 1)
+    assert r.code == 1
+    assert r.state.cash == 100
+    assert r.state.day == 2
+}
+
+test "exhausted player can rest" {
+    let s = State { cash: 1000, energy: 10, day: 2 }
+    assert step(s, 0).code == 2
+    let r = step(s, 3)
+    assert r.code == 0
+    assert r.state.cash == 850
+    assert r.state.energy == 56
+}
+
+test "fifth day unexpected expense and month end" {
+    let r = step(State { cash: 1000, energy: 100, day: 5 }, 1)
+    assert r.state.cash == 1000
+    let last = step(State { cash: 1000, energy: 100, day: 30 }, 3)
+    assert last.state.day == 31
+    assert step(last.state, 1).code == 4
+}
+
+test "invalid input is rejected and ABI agrees" {
+    let r = step(State { cash: 6000, energy: 100, day: 1 }, 7)
+    assert r.code == 3
+    let good = step(State { cash: 6000, energy: 100, day: 1 }, 1)
+    assert wasm_step(6000, 100, 1, 1) == encode(good)
+    assert abi_version() == 1
+}

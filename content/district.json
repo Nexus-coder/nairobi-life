@@ -1,0 +1,14 @@
+{
+  "width": 240,
+  "depth": 100,
+  "spawn": { "x": 25, "z": 23 },
+  "route": [
+    { "name": "Water drum", "x": 38, "z": 24 },
+    { "name": "Wanjiru’s kibanda", "x": 65, "z": 30 },
+    { "name": "Stage A", "x": 50, "z": 43 },
+    { "name": "Baraka’s duka", "x": 80, "z": 64 },
+    { "name": "Footbridge", "x": 140, "z": 92 },
+    { "name": "Stage B", "x": 180, "z": 57 },
+    { "name": "Market stalls", "x": 200, "z": 30 }
+  ]
+}

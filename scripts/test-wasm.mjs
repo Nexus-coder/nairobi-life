@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {initEngine,START} from '../web/engine.mjs';
+const wasm = await readFile(new URL('../web/nairobi.wasm', import.meta.url));
+const e = await initEngine(wasm);
+assert.deepEqual(e.step(START,1),{cash:1950,energy:88,day:2,code:0});
+assert.deepEqual(e.step({cash:100,energy:80,day:2},1),{cash:100,energy:80,day:2,code:1});
+assert.deepEqual(e.step({cash:1000,energy:10,day:2},3),{cash:850,energy:56,day:3,code:0});
+assert.equal(e.step({cash:1000,energy:100,day:31},1).code,4);
+console.log('4 WASM/JavaScript integration checks passed');

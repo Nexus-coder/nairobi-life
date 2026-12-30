@@ -1,0 +1,7 @@
+namespace nairobi_life
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let s = State { cash: 6000, energy: 100, day: 1 }
+    let r = step(s, 1)
+    std.sys.Stdio.write_out("Nairobi Life: day ${r.state.day}, cash KSh ${r.state.cash}, energy ${r.state.energy}\n")?
+}

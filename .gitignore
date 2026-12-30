@@ -1,0 +1,15 @@
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+/nairobi_life
+/target/
+/node_modules/
+*.zip
+
+/dist/
+/test-results/

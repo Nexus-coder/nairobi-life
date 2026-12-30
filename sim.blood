@@ -1,0 +1,65 @@
+namespace nairobi_life
+
+/// Amounts are fictional game-design values in whole Kenyan shillings.
+@derive(Copy)
+pub struct State {
+    pub cash: u32
+    pub energy: u32
+    pub day: u32
+}
+
+@derive(Copy)
+pub struct Outcome {
+    pub state: State
+    pub code: u32
+}
+
+/// 0 walk, 1 matatu, 2 boda, 3 rest. 0 success; 1 cash; 2 energy; 3 bad input; 4 end.
+pub fn step(s: State, action: u32) -> Outcome {
+    if s.cash > 1000000 || s.energy > 100 || s.day < 1 || s.day > 31 || action > 3 {
+        return Outcome { state: State { cash: 0, energy: 0, day: 0 }, code: 3 }
+    }
+    if s.day == 31 {
+        return Outcome { state: s, code: 4 }
+    }
+    let transport: u32 = match action {
+        0 => 0
+        1 => 100
+        2 => 220
+        _ => 0
+    }
+    let fatigue: u32 = match action {
+        0 => 32
+        1 => 20
+        2 => 12
+        _ => 0
+    }
+    let rent: u32 = if s.day == 1 { 4500 } else { 0 }
+    let surprise: u32 = if s.day % 5 == 0 { 450 } else { 0 }
+    let cost: u32 = transport + 150 + rent + surprise
+    if s.cash < cost {
+        return Outcome { state: s, code: 1 }
+    }
+    if s.energy < fatigue {
+        return Outcome { state: s, code: 2 }
+    }
+    let earned: u32 = if action == 3 { 0 } else { 700 }
+    let after_cash = std.num.min(s.cash - cost + earned, 1000000)
+    let after_energy = if action == 3 { std.num.min(s.energy + 46, 100) } else { std.num.min(s.energy - fatigue + 8, 100) }
+    Outcome { state: State { cash: after_cash, energy: after_energy, day: s.day + 1 }, code: 0 }
+}
+
+// Stable scalar ABI: low 32 bits cash, next 8 energy, next 8 day, next 8 status.
+// Immutable input state avoids persistent pointers across the WASM boundary.
+pub fn encode(o: Outcome) -> u64 {
+    o.state.cash.to_u64() + o.state.energy.to_u64() * 4294967296 + o.state.day.to_u64() * 1099511627776 + o.code.to_u64() * 281474976710656
+}
+
+@export("nl_abi_version")
+pub fn abi_version() -> u32 { 1 }
+
+@export("nl_step")
+pub fn wasm_step(cash: u32, energy: u32, day: u32, action: u32) -> u64 {
+    let s = State { cash, energy, day }
+    encode(step(s, action))
+}

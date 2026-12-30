@@ -1,0 +1,65 @@
+namespace district
+
+// One pair of shuttles, swapping origins on alternate legs. The low word
+// is the tick within a leg. The high word identifies the eastbound van.
+@export("district_service")
+pub fn service(ticks: u32, interval: u32) -> u64 {
+    if interval == 0 { return std.u64.MAX }
+    (ticks % interval).to_u64() + (ticks / interval % 2).to_u64() * 4294967296
+}
+
+// Rain takes precedence over the evening rush.
+@export("district_weather")
+pub fn weather(minutes: u32, wet_day: u32, rain_start: u32, rain_end: u32, peak_start: u32, peak_end: u32) -> u32 {
+    let m = minutes % 1440
+    if minutes / 1440 % 7 + 1 == wet_day && m >= rain_start && m < rain_end { return 2 }
+    if m >= peak_start && m < peak_end { return 1 }
+    0
+}
+
+@export("district_board")
+pub fn board(phase: u32, window: u32, cash: u32, fare: u32, riding: u32) -> u32 {
+    if phase >= window || riding != 0 || cash < fare { return std.u32.MAX }
+    cash - fare
+}
+
+// Travel on the reserved road bridge. Integer centimetres at each tick.
+// Ease in and out over the first and last fifth of the journey.
+@export("district_position")
+pub fn position(elapsed: u32, duration: u32, distance: u32) -> u32 {
+    if duration < 5 || duration > 10000 || distance > 24000 { return 0 }
+    if elapsed >= duration { return distance }
+    let ramp = duration / 5
+    let scale = (duration - ramp).to_u64()
+    let left = duration - elapsed
+    let edge = std.num.min(elapsed, left)
+    if edge < ramp {
+        let part = (distance.to_u64() * edge.to_u64() * edge.to_u64() / (2 * ramp.to_u64() * scale)).to_u32()
+        return if elapsed < ramp { part } else { distance - part }
+    }
+    (distance.to_u64() * (elapsed * 2 - ramp).to_u64() / (2 * scale)).to_u32()
+}
+
+test "rain precedes peak and repeats weekly" {
+    assert weather(3 * 1440 + 1019, 4, 900, 1080, 1020, 1140) == 2
+    assert weather(10 * 1440 + 1020, 4, 900, 1080, 1020, 1140) == 2
+    assert weather(3 * 1440 + 1080, 4, 900, 1080, 1020, 1140) == 1
+    assert weather(1140, 4, 900, 1080, 1020, 1140) == 0
+}
+
+test "service alternates and duplicate boarding is refused" {
+    assert service(450, 450) == 4294967296
+    assert service(900, 450) == 0
+    assert board(149, 150, 100, 100, 0) == 0
+    assert board(150, 150, 100, 100, 0) == std.u32.MAX
+    assert board(0, 150, 100, 50, 1) == std.u32.MAX
+    assert board(0, 150, 49, 50, 0) == std.u32.MAX
+}
+
+test "shuttle position covers the road in order" {
+    assert position(0, 255, 13000) == 0
+    assert position(255, 255, 13000) == 13000
+    for i in 1..256 {
+        assert position(i.to_u32(), 255, 13000) >= position(i.to_u32() - 1, 255, 13000)
+    }
+}

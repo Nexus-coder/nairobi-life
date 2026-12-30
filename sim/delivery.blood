@@ -1,0 +1,60 @@
+namespace district
+
+// State fields: phase (0 idle, 1 accepted, 2..4 lifting), delivered and late
+// masks (3 bits each), then cumulative jogging ticks with the glass parcel.
+@export("district_delivery")
+pub fn delivery(state: u32, action: u32, slot: u32, late: u32, limit: u32) -> u32 {
+    let phase = state % 8
+    let done = state / 8 % 8
+    let shake = state / 512
+    if phase > 4 || late > 1 || limit == 0 || limit > 10000 || shake > limit {
+        return std.u32.MAX
+    }
+    match action {
+        1 => if state == 0 { 1 } else { std.u32.MAX }
+        2 => if phase > 0 && phase < 4 { state + 1 } else { std.u32.MAX }
+        3 => {
+            if phase != 4 || slot > 2 { return std.u32.MAX }
+            let bit: u32 = match slot { 0 => 1, 1 => 2, _ => 4 }
+            if done / bit % 2 == 1 { return std.u32.MAX }
+            state + bit * (8 + 64 * late)
+        }
+        4 => if phase == 4 && done == 7 { 0 } else { std.u32.MAX }
+        5 => if phase >= 2 && done % 2 == 0 && shake < limit { state + 512 } else { state }
+        _ => std.u32.MAX
+    }
+}
+
+// Settlement requires all three hand-offs. Low word is the new wallet.
+// High word holds the tip. Late and damaged parcels each lose at most one penalty.
+@export("district_settle")
+pub fn settle(state: u32, cash: u32, rate: u32, tip: u32, penalty: u32, limit: u32, rested: u32, ceiling: u32) -> u64 {
+    if delivery(state, 4, 0, 0, limit) != 0 || penalty > rate || rate > 100000 || tip > 100000 || ceiling > 100000000 || cash > ceiling {
+        return std.u64.MAX
+    }
+    let late = state / 64 % 8
+    let first: u32 = if late % 2 == 1 || state / 512 >= limit { 1 } else { 0 }
+    let losses = first + late / 2 % 2 + late / 4
+    let bonus: u32 = if losses == 0 && rested == 1 { tip } else { 0 }
+    let total = cash + 3 * rate - losses * penalty + bonus
+    if total > ceiling { return std.u64.MAX }
+    total.to_u64() + bonus.to_u64() * 4294967296
+}
+
+test "three drops in any order and a single settlement" {
+    let a = delivery(4, 3, 2, 0, 30)
+    assert delivery(a, 3, 2, 0, 30) == std.u32.MAX
+    assert delivery(a, 4, 0, 0, 30) == std.u32.MAX
+    let b = delivery(delivery(a, 3, 0, 0, 30), 3, 1, 0, 30)
+    assert settle(b, 1500, 150, 50, 50, 30, 1, 1000000) == 214748366800
+    assert settle(b, 1500, 150, 50, 50, 30, 0, 1000000) == 1950
+    assert settle(0, 1500, 150, 50, 50, 30, 1, 1000000) == std.u64.MAX
+}
+
+test "fragile risk follows the first parcel until handoff" {
+    let shaken = delivery(4, 5, 0, 0, 1)
+    let given = delivery(shaken, 3, 0, 1, 1)
+    assert delivery(given, 5, 0, 0, 1) == given
+    let all = delivery(delivery(given, 3, 1, 0, 1), 3, 2, 0, 1)
+    assert settle(all, 0, 150, 50, 50, 1, 1, 1000000) == 400
+}

@@ -1,0 +1,38 @@
+namespace district
+
+@export("district_abi")
+pub fn abi() -> u32 { 1 }
+
+// Immutable scalar transition. Low word is elapsed ticks, high word is visited stops.
+// A zero radius disables visits after the last stop. All distances are centimetres.
+@export("district_step")
+pub fn advance(ticks: u32, visited: u32, x: u32, z: u32, tx: u32, tz: u32, radius: u32) -> u64 {
+    if x > 24000 || z > 10000 || tx > 24000 || tz > 10000 || radius > 1000 || visited > 255 || ticks == std.u32.MAX {
+        return 0
+    }
+    let dx = std.num.max(x, tx) - std.num.min(x, tx)
+    let dz = std.num.max(z, tz) - std.num.min(z, tz)
+    let hit: u32 = if radius > 0 && dx * dx + dz * dz <= radius * radius { 1 } else { 0 }
+    (visited + hit).to_u64() * 4294967296 + (ticks + 1).to_u64()
+}
+
+@export("district_minutes")
+pub fn minutes(ticks: u32, start: u32, rate: u32) -> u32 {
+    if rate == 0 || start > 1439 || ticks / rate > std.u32.MAX - start {
+        return 0
+    }
+    start + ticks / rate
+}
+
+test "clock advances on exact boundaries" {
+    assert minutes(14, 420, 15) == 420
+    assert minutes(15, 420, 15) == 421
+    assert minutes(15300, 420, 15) == 1440
+}
+
+test "visit radius is inclusive and bounded" {
+    assert advance(0, 0, 300, 400, 0, 0, 500) == 4294967297
+    assert advance(0, 0, 300, 401, 0, 0, 500) == 1
+    assert advance(0, 0, 0, 0, 0, 0, 0) == 1
+    assert advance(1, 1, 24001, 0, 0, 0, 1) == 0
+}

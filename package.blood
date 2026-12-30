@@ -1,0 +1,6 @@
+Package {
+    name: "nairobi_life"
+    version: "0.1.0"
+    entry: "nairobi_life.main"
+    ffi: Ffi { symbols: ["nl_*"] }
+}
