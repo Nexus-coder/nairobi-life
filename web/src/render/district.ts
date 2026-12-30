@@ -3,7 +3,7 @@ import { doors } from '../sim-port/places'
 import { channel, type Box } from '../input/move'
 
 // Batch repeated primitives by block, sharing geometry, colour attributes and lighting.
-export function district(scene: T.Scene) {
+export function district(scene: T.Scene, lamps?: T.Group) {
   const boxes: Box[] = [...channel]
   const cube = new T.BoxGeometry(),
     round = new T.CylinderGeometry(0.5, 0.5, 1, 10),
@@ -99,7 +99,8 @@ export function district(scene: T.Scene) {
     for (const z of [43.8, 56.2]) shape(x, 0.05, z, w, 0.1, 2.4, '#ceb299')
     for (const z of [24, 72, 92]) shape(x, 0.006, z, w, 0.01, 6, '#f2bc82')
   }
-  for (let x = 3; x < 239; x += 6) if (Math.abs(x - 140) > 5) shape(x, 0.03, 50, 3, 0.02, 0.16, gold)
+  for (let x = 3; x < 239; x += 6)
+    if (Math.abs(x - 140) > 5) shape(x, 0.03, 50, 3, 0.02, 0.16, gold)
   shape(140, 0, 50, 6, 0.03, 100, '#418c9b')
   for (const x of [137, 143])
     for (const [z, d] of [
@@ -152,7 +153,8 @@ export function district(scene: T.Scene) {
         } else shape(x + 0.51, 0.96, front, 0.11, 0.12, 0.17, gold)
       }
       for (const s of [-1, 1])
-        for (const a of [-1, 1]) shape(x + (s * w) / 2, y + 1.6, z + a * d * 0.22, 0.08, 1.23, 1.36, ink)
+        for (const a of [-1, 1])
+          shape(x + (s * w) / 2, y + 1.6, z + a * d * 0.22, 0.08, 1.23, 1.36, ink)
       if (floor) {
         shape(x, y, front + side * 0.34, w, 0.18, 1.1, pale)
         shape(x, y + 0.94, front + side * 0.83, w, 0.075, 0.06, ink)
@@ -240,14 +242,6 @@ export function district(scene: T.Scene) {
   shape(65, 0.45, 30, 2.7, 0.1, 0.52, '#934b2c')
   for (const x of [64, 66]) shape(x, 0.2, 30, 0.13, 0.4, 0.46, ink)
   stall(80, 69.5, 'BARAKA  DISPATCH', teal, -1)
-  // Baraka at the service window.
-  shape(81.25, 1.22, 66.76, 0.66, 0.68, 0.27, '#ed9f21')
-  shape(81.25, 1.8, 66.74, 0.47, 0.54, 0.39, '#88442a', round)
-  shape(81.25, 2.04, 66.74, 0.51, 0.15, 0.46, ink, round)
-  for (const s of [-1, 1]) {
-    shape(81.25 + s * 0.095, 1.83, 66.548, 0.047, 0.05, 0.03, ink)
-    shape(81.25 + s * 0.34, 1.18, 66.54, 0.15, 0.46, 0.16, '#88442a')
-  }
   for (const { x, z, side, name, landmark, color } of Object.values(doors)) {
     shape(x, 1.1, z + side * 0.08, 1.46, 2.2, 0.09, color)
     shape(x + 0.54, 0.92, z + side * 0.16, 0.11, 0.11, 0.08, gold)
@@ -262,11 +256,54 @@ export function district(scene: T.Scene) {
       pale,
       side === 1 ? 0 : Math.PI,
     )
-    sign(name.toUpperCase(), x, 1.65, z + side * 0.14, 1.08, 0.29, ink, pale, side === 1 ? 0 : Math.PI)
+    sign(
+      name.toUpperCase(),
+      x,
+      1.65,
+      z + side * 0.14,
+      1.08,
+      0.29,
+      ink,
+      pale,
+      side === 1 ? 0 : Math.PI,
+    )
   }
   stall(200, 24.5, 'SOKO  •  MARKET', red, 1)
   stall(190, 24.5, 'MATUNDA', teal, 1)
   stall(210, 24.5, 'MBOGA', '#5a7435', 1)
+  // Rolled mattresses and rainwear at the market window.
+  for (let i = 0; i < 3; i++) {
+    shape(198 + i * 0.63, 1.58, 27.56, 0.59, 1.25, 0.59, i % 2 ? teal : gold, round)
+    shape(198 + i * 0.63, 1.63, 27.56, 0.61, 0.16, 0.61, pale, round)
+  }
+  for (const s of [-1, 1])
+    shape(201.25 + s * 0.38, 1.72, 27.5, 0.24, 0.68, 0.19, gold, cube, 0, 0, s * 0.45)
+  shape(201.25, 1.66, 27.5, 0.65, 0.95, 0.18, gold)
+  shape(201.25, 1.66, 27.61, 0.045, 0.95, 0.02, ink)
+  shape(201.25, 2.1, 27.5, 0.48, 0.35, 0.29, gold, leaf)
+  // A parked motorcycle at Kevo’s rank and a two-tone saloon by the market.
+  for (const x of [42, 43.32]) {
+    shape(x, 0.39, 41.4, 0.74, 0.19, 0.74, ink, round, Math.PI / 2)
+    shape(x, 0.39, 41.4, 0.46, 0.21, 0.46, pale, round, Math.PI / 2)
+  }
+  shape(42.65, 0.63, 41.4, 1.42, 0.16, 0.19, teal)
+  shape(42.64, 0.85, 41.4, 1.13, 0.37, 0.45, red, leaf)
+  shape(42.3, 1.01, 41.4, 0.85, 0.16, 0.43, ink)
+  shape(43.19, 0.93, 41.4, 0.08, 1.08, 0.1, ink, cube, 0, 0, 0.26)
+  shape(43.07, 1.42, 41.4, 0.13, 0.09, 0.75, ink)
+  shape(43.38, 1.13, 41.4, 0.31, 0.31, 0.32, pale, leaf)
+  shape(42.15, 1.3, 41.4, 0.47, 0.47, 0.47, gold, leaf)
+  boxes.push({ x: 42.65, z: 41.4, w: 2, d: 0.55, h: 1.3 })
+  solid(211, 40, 4.7, 1.95, 0.87, '#d9583c')
+  shape(211, 1.15, 40, 2.85, 0.68, 1.8, ink)
+  shape(211, 1.52, 40, 3, 0.11, 1.87, pale)
+  shape(211, 1.15, 40, 0.12, 0.7, 1.87, red)
+  for (const s of [-1, 1])
+    for (const t of [-1, 1]) {
+      shape(211 + s * 1.52, 0.38, 40 + t, 0.73, 0.23, 0.73, ink, round, Math.PI / 2)
+      shape(211 + s * 1.52, 0.38, 40 + t, 0.38, 0.26, 0.38, pale, round, Math.PI / 2)
+      shape(211 + s * 2.35, 0.61, 40 + t * 0.6, 0.08, 0.23, 0.45, s > 0 ? pale : red)
+    }
   sign('STIMA  COURT', 25, 2.59, 20.1, 5, 0.59, teal)
   sign('KINYOZI', 28, 2.48, 29.91, 5, 0.81, red, pale, Math.PI)
   sign('DUKA  LA  JUA', 44, 2.48, 29.91, 6, 0.82, teal, pale, Math.PI)
@@ -311,7 +348,32 @@ export function district(scene: T.Scene) {
       [0.3, 0.83, -0.1, 0.71, '#689b35'],
       [0.03, 1.13, 0, 0.63, '#a4ba3c'],
     ] as const)
-      shape(x + dx * size, dy * size, z + dz * size, k * size, k * size * 0.78, k * size, c, leaf, 0, x)
+      shape(
+        x + dx * size,
+        dy * size,
+        z + dz * size,
+        k * size,
+        k * size * 0.78,
+        k * size,
+        x % 3 === 0 ? (dx === 0 ? '#795492' : dx > 0 ? '#bc89d9' : '#9668c9') : c,
+        leaf,
+        0,
+        x,
+      )
+    if (x % 3 === 0)
+      for (let i = 0; i < 25; i++)
+        shape(
+          x + Math.cos(i * 13) * i * 0.12,
+          0.028,
+          z + Math.sin(i * 13) * i * 0.12,
+          0.14,
+          0.012,
+          0.08,
+          '#bb84df',
+          cube,
+          0,
+          i,
+        )
   }
   for (const [x, z, h] of [
     [17, 21, 6],
@@ -340,11 +402,34 @@ export function district(scene: T.Scene) {
     [230, 20, 6],
   ])
     tree(x, z, h)
+  const bulbs = new T.InstancedMesh(cube, new T.MeshBasicMaterial({ color: '#fff8af' }), 32)
+  const pools = new T.InstancedMesh(
+    round,
+    new T.MeshBasicMaterial({
+      color: '#ffb33e',
+      transparent: true,
+      opacity: 0.2,
+      depthWrite: false,
+    }),
+    32,
+  )
+  let lampCount = 0
   for (const z of [28, 41, 59]) {
     const end = z === 28 ? 74 : 132
     for (let x = 15; x < end; x += 20) {
       solid(x, z, 0.17, 0.17, 6.7, '#6d4936')
       shape(x, 6.31, z, 0.15, 0.13, 1.7, ink)
+      shape(x, 5.63, z, 0.14, 0.12, 2.4, ink)
+      shape(x, 5.55, z + 1, 0.49, 0.16, 0.46, ink)
+      dummy.position.set(x, 5.4, z + 1)
+      dummy.rotation.set(0, 0, 0)
+      dummy.scale.set(0.4, 0.14, 0.38)
+      dummy.updateMatrix()
+      bulbs.setMatrixAt(lampCount, dummy.matrix)
+      dummy.position.set(x, 0.034, z + 1)
+      dummy.scale.set(6, 0.008, 5)
+      dummy.updateMatrix()
+      pools.setMatrixAt(lampCount++, dummy.matrix)
       if (x + 20 >= end) continue
       for (const a of [-0.72, 0.72])
         for (let i = 0; i < 4; i++) {
@@ -366,6 +451,8 @@ export function district(scene: T.Scene) {
     }
   }
   // Clotheslines, roadside grass, and painted stones.
+  bulbs.count = pools.count = lampCount
+  lamps?.add(bulbs, pools)
   for (const x of [26, 41, 61]) {
     shape(x, 4.7, 24, 0.038, 0.038, 11, ink)
     for (let i = 0; i < 12; i++)
@@ -389,7 +476,19 @@ export function district(scene: T.Scene) {
     if (Math.abs(x - 140) < 4) continue
     shape(x, 0.04, z, 0.74, 0.14, 0.5, '#cf9155', leaf)
     for (let s = -1; s <= 1; s++)
-      shape(x + s * 0.12, 0.15, z, 0.09, 0.36, 0.1, s ? '#949232' : '#638239', cube, 0, 0, -s * 0.52)
+      shape(
+        x + s * 0.12,
+        0.15,
+        z,
+        0.09,
+        0.36,
+        0.1,
+        s ? '#949232' : '#638239',
+        cube,
+        0,
+        0,
+        -s * 0.52,
+      )
   }
   for (let i = 0; i < 48; i++) {
     const x = ((i * 23) % 300) - 25,

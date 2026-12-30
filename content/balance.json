@@ -5,7 +5,7 @@
   "cash": 1500,
   "energy": 80,
   "fullness": 60,
-  "hourly": { "awake": 3, "jog": 12, "hunger": 5, "mat": 8 },
+  "hourly": { "awake": 3, "jog": 12, "hunger": 5, "mat": 8, "mattress": 11, "heavy": 6 },
   "low": 20,
   "restSeconds": 10,
   "reachCm": 200,
@@ -38,6 +38,26 @@
   "parcelPenalty": 50,
   "walletLimit": 1000000,
   "shift": 600,
+  "shop": {
+    "minutes": 240, "speed": 2, "bonus": 100, "mistake": 50,
+    "products": ["Tea", "Soap", "Milk", "Sugar"],
+    "coins": [10, 20, 50, 100],
+    "scoopGrams": 100
+  },
+  "market": { "mattress": 700, "raincoat": 400, "water": 20 },
+  "introductionTrust": 5,
+  "helpTrust": 10,
   "rent": 1500,
-  "rentDay": 7
+  "rentDay": 7,
+  "rentMinute": 420,
+  "lateFee": 150,
+  "sharedRent": 900,
+  "graceDays": 3,
+  "creditLimit": 200,
+  "trust": {
+    "start": 40, "favour": 50, "chat": 5, "purchase": 5, "goodRun": 10,
+    "mistake": 10, "payment": 10, "miss": 10, "referral": 5
+  },
+  "hours": { "open": 360, "stock": 600, "return": 660, "supper": 1080, "close": 1260 },
+  "pedestrianCmPerTick": 12
 }

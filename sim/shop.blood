@@ -1,0 +1,82 @@
+namespace district
+
+// Shelf, scoop, remove, coin, clear, check phone, release, decline.
+// A sale holds 0 (empty) or 1 + scoops + 16 * change + 8192 * checked.
+// Return a new sale or a terminal code (20000 correct, 20001 short).
+@export("district_sale")
+pub fn sale(state: u32, action: u32, value: u32, item: u32, weight: u32, kind: u32, change: u32, approved: u32) -> u32 {
+    if state > 16384 || item > 3 || weight > 10 || kind > 2 || change > 500 || approved > 1 {
+        return std.u32.MAX
+    }
+    if action == 0 {
+        if state != 0 || value > 3 { return std.u32.MAX }
+        return if value == item { 1 } else { 20002 }
+    }
+    if state == 0 { return std.u32.MAX }
+    let grams = (state - 1) % 16
+    let coins = (state - 1) / 16 % 512
+    let checked = state > 8192
+    if action == 1 && weight > 0 && grams < 10 { return state + 1 }
+    if action == 2 && grams > 0 { return state - 1 }
+    if grams != weight { return std.u32.MAX }
+    if action == 3 && kind == 0 && value > 0 && value <= 500 - std.num.min(coins, 500) {
+        return state + value * 16
+    }
+    if action == 4 && kind == 0 { return 1 + grams }
+    if action == 5 && kind == 1 && !checked { return state + 8192 }
+    if action == 6 || (action == 7 && kind != 0) {
+        let good = match kind {
+            0 => coins == change,
+            1 => checked && (action == 6) == (approved == 1),
+            _ => (action == 6) == (approved == 1)
+        }
+        return if good { 20000 } else { 20001 }
+    }
+    std.u32.MAX
+}
+
+// Pay for completed orders only. An unfinished queue cannot earn the bonus.
+@export("district_wages")
+pub fn wages(cash: u32, served: u32, count: u32, mistakes: u32, rested: u32, base: u32, bonus: u32, penalty: u32, cap: u32) -> u32 {
+    if count == 0 || count > 100 || served > count || mistakes > 1000 || base > 100000 || bonus > 100000 || penalty > 100000 || cash > cap {
+        return std.u32.MAX
+    }
+    let earned = base * served / count
+    let extra = if served == count && mistakes == 0 && rested == 1 { bonus } else { 0 }
+    let pay = earned - std.num.min(earned, penalty * mistakes) + extra
+    if pay > cap - cash { return std.u32.MAX }
+    cash + pay
+}
+
+@export("district_gear")
+pub fn gear(owned: u32, item: u32, cash: u32, price: u32) -> u64 {
+    if owned > 3 || item > 1 || cash < price { return std.u64.MAX }
+    let flag: u32 = if item == 0 { 1 } else { 2 }
+    if owned / flag % 2 == 1 { return std.u64.MAX }
+    (owned + flag).to_u64() * 4294967296 + (cash - price).to_u64()
+}
+
+test "shelf and scale gate the drawer" {
+    assert sale(0, 0, 2, 3, 5, 0, 10, 0) == 20002
+    assert sale(0, 0, 3, 3, 5, 0, 10, 0) == 1
+    assert sale(4, 3, 10, 3, 5, 0, 10, 0) == std.u32.MAX
+    assert sale(6, 3, 10, 3, 5, 0, 10, 0) == 166
+    assert sale(166, 6, 0, 3, 5, 0, 10, 0) == 20000
+    assert sale(6, 6, 0, 3, 5, 0, 10, 0) == 20001
+}
+
+test "unconfirmed mobile payment and a bad debt cost pay" {
+    assert sale(1, 6, 0, 0, 0, 1, 0, 1) == 20001
+    assert sale(8193, 7, 0, 0, 0, 1, 0, 0) == 20000
+    assert sale(1, 6, 0, 1, 0, 2, 0, 0) == 20001
+    assert wages(0, 8, 8, 0, 1, 600, 100, 50, 1000) == 700
+    assert wages(0, 4, 8, 1, 1, 600, 100, 50, 1000) == 250
+    assert wages(0, 0, 8, 0, 1, 600, 100, 50, 1000) == 0
+}
+
+test "one mattress and coat per household" {
+    assert gear(0, 0, 700, 700) == 4294967296
+    assert gear(1, 0, 700, 700) == std.u64.MAX
+    assert gear(1, 1, 399, 400) == std.u64.MAX
+    assert gear(1, 1, 400, 400) == 12884901888
+}

@@ -1,5 +1,4 @@
 import * as T from 'three'
-import balance from '../../../content/balance.json'
 import type { Box } from '../input/move'
 
 export function bedsitter() {
@@ -40,10 +39,15 @@ export function bedsitter() {
   for (const s of [-1, 1])
     box(25 + s * 0.14, 0.09, 19.65, 0.37, 0.025, 0.085, cream).rotation.y = s * 0.6
   // Woven mat and folded blanket.
+  const mattress = box(23.3, 0.16, 16.5, 1.65, 0.3, 2.61, '#2e8d98')
+  const bedding = group.children.length
   box(23.3, 0.04, 16.5, 1.58, 0.08, 2.52, '#f8bc51')
-  for (let i = 0; i < 13; i++) box(23.3, 0.085, 15.3 + i * 0.2, 1.55, 0.012, 0.055, i % 3 ? wood : blue)
+  for (let i = 0; i < 13; i++)
+    box(23.3, 0.085, 15.3 + i * 0.2, 1.55, 0.012, 0.055, i % 3 ? wood : blue)
   box(23.3, 0.18, 15.57, 1.09, 0.21, 0.46, '#fffae5')
   box(23.3, 0.14, 17.35, 1.54, 0.12, 0.63, '#c6422d')
+  const sheets = group.children.slice(bedding)
+  mattress.visible = false
   for (const z of [17.12, 17.52]) box(23.3, 0.21, z, 1.55, 0.012, 0.07, cream)
   // Window with a hand-built skyline, curtains, and an exposed bulb.
   box(23.85, 1.93, 14.03, 2.5, 1.65, 0.09, wood)
@@ -70,12 +74,20 @@ export function bedsitter() {
   ctx.font = 'bold 38px Arial'
   ctx.fillStyle = 'white'
   ctx.fillText('RENT', 128, 52)
-  ctx.fillStyle = blue
-  ctx.font = 'bold 160px Arial'
-  ctx.fillText(String(balance.rentDay), 128, 239)
-  ctx.font = 'bold 26px Arial'
-  ctx.fillText('KSh ' + balance.rent.toLocaleString('en-US'), 128, 293)
   const map = new T.CanvasTexture(paper)
+  let lastDay = 0
+  function calendar(day: number, rent: number) {
+    if (day === lastDay) return
+    lastDay = day
+    ctx.fillStyle = cream
+    ctx.fillRect(0, 76, 256, 244)
+    ctx.fillStyle = blue
+    ctx.font = 'bold 160px Arial'
+    ctx.fillText(String(day), 128, 239, 230)
+    ctx.font = 'bold 26px Arial'
+    ctx.fillText('KSh ' + rent.toLocaleString('en-US'), 128, 293)
+    map.needsUpdate = true
+  }
   map.colorSpace = T.SRGBColorSpace
   const sheet = new T.Mesh(new T.PlaneGeometry(1.19, 1.49), new T.MeshBasicMaterial({ map }))
   sheet.position.set(26.6, 1.85, 14.09)
@@ -89,5 +101,16 @@ export function bedsitter() {
   )
   bucket.position.set(27.25, 1.07, 17.54)
   group.add(bucket)
-  return { group, boxes }
+  return {
+    group,
+    boxes,
+    calendar,
+    mattress: {
+      set visible(on: boolean) {
+        if (mattress.visible === on) return
+        mattress.visible = on
+        for (const item of sheets) item.position.y += on ? 0.31 : -0.31
+      },
+    },
+  }
 }

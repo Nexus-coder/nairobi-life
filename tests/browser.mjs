@@ -19,6 +19,7 @@ try {
       if (m.type() === 'error') console.error(m.text())
     })
     await page.goto((process.env.BASE_URL || 'http://127.0.0.1:5173/') + '?stats')
+    await page.getByText(/Quick start/).click()
     await page.waitForSelector('#meters:not(:empty)', { timeout: 18000 })
     await page.waitForTimeout(1100)
     await page.screenshot({ path: 'test-results/' + (mobile ? 'mobile' : 'desktop') + '.jpg' })
@@ -62,6 +63,7 @@ try {
     assert.equal(await page.locator('.time').innerText(), time)
     await page.getByText('Restart game').click()
     await page.getByText('Replace save').click()
+    await page.getByText(/Quick start/).click()
     await page.waitForFunction(
       (value) => document.querySelector('#meters').textContent === value,
       initial,

@@ -1,6 +1,6 @@
 # Nairobi Life — District 01
 
-Explore Mtaa wa Stima, a fictional estate inspired by Nairobi. Earn your first pay delivering parcels for Baraka, decide whether to walk or ride K7, buy food at Wanjiru’s kibanda and go home to sleep. You can also follow the seven-stop walk to the market. The original turn-based commute game is still available separately. All geography, routes and prices are invented for play.
+Explore Mtaa wa Stima, a fictional estate inspired by Nairobi. Make rent by delivering parcels or working Baraka’s counter. Meet your neighbours, decide when to ride K7 and choose between a mattress, a raincoat and keeping cash for Sunday. The original turn-based commute game is still available separately. All geography, routes and prices are invented for play.
 
 ## Play the 3D district
 
@@ -11,7 +11,9 @@ npm ci
 npm run dev
 ```
 
-Open the local address Vite prints. Follow the gold marker and get within 2.2 m of each stop. The line on the map gives a bearing. Find your own way around buildings. The southern footbridge is free. Only K7 uses the road bridge.
+Open the local address Vite prints. Choose **Start my story** to pick a name, appearance, background and dream. You arrive at Stage A with a bag, KSh 1,500 and one contact. Follow the gold marker round the shops to the green door. Enter Stima Court, check the calendar, then step outside for breakfast at Wanjiru’s. She points you towards work.
+
+**Quick start** begins the seven-stop estate walk outside Stima Court. Get within 2.2 m of each stop. The map shows a bearing. The southern footbridge is free. Only K7 uses the road bridge. Existing saves resume directly. Export before restarting if you want to keep an earlier game.
 
 | Action | Keyboard and mouse | Touch in landscape |
 | --- | --- | --- |
@@ -19,9 +21,39 @@ Open the local address Vite prints. Follow the gold marker and get within 2.2 m 
 | Jog | Hold Shift while moving | Push farther |
 | Look | Drag | Drag on the right |
 | Route | M or map icon | Tap map |
+| Phone, messages and journal | Tab | Tap the phone |
 | Pause | Esc | Tap pause |
 | Interact | E or click the gold action | Tap the gold action |
 | Switch parcel | Q or select a label on the map | Tap Parcels & route and select a label |
+
+Use **Pause** to turn sound or **Tap to walk** on or off. Tap a nearby patch of ground to walk straight there. Tap around obstacles in short sections. Keyboard and stick movement cancel the current destination. Sound starts after a gesture. Voice calls depend on a local English voice being available.
+
+### Work the shop counter
+
+1. Follow **Find work** to Baraka’s striped dispatch counter. Face the counter and choose **Shop counter shift → Start shift**. Finish any parcel job first.
+2. Read the customer’s order and tap the packet on the shelf. For sugar, tap + or − until the scale reaches the gold line. Each scoop weighs 100 g.
+3. For cash, tap denominations to put change on the tray. Use **Reset change** to recount. For Chapaa, check the shop phone before handing anything over. Decline an unconfirmed payment. For credit, use the customer’s repayment history.
+4. Serve up to eight people in three minutes, then **Collect wages**. A four-hour shift pays KSh 75 per completed order, up to KSh 600. A clean full shift with at least 20 energy at closing earns KSh 100 extra. Each mistake costs KSh 50, capped at earned wages. **Pause → Leave shift** ends early for partial pay. The full four game hours still pass. Reloading resumes the same order, weight and change.
+
+### Make the room yours
+
+Use the phone or map to find **Stima market** east of the channel. Face the middle stall. A KSh 700 mattress increases sleep recovery from 8 to 11 energy per hour. A KSh 400 raincoat prevents the wet-path slowdown. Both equip automatically. Snacks are eaten on the spot.
+
+At the **water drum**, carry water home for KSh 20 or help Amina for free once per game day. Walk to the green door and enter to put it down. A full jerrican needs both hands, costs extra energy and rules out jogging, boarding or starting work. Helping Amina earns trust.
+
+### Make it through Sunday
+
+Tap the rent line under your wallet or open **Map → Rent & neighbours**. Pick a name to follow their marker. Look for the gold diamond above their head, face them and press **E** or tap **Talk**. Tap a greeting for its English meaning. Ask directions, ask a favour or chat. The first chat each day builds trust. Amina can put in a good word with Wanjiru the next day.
+
+Wanjiru serves from 06:00 to 21:00 except for a stock run to the market from 10:00 to 11:00. At 50 trust she offers **Eat on credit** at the bench. Your food tab is capped at KSh 200. Pay it back there when you have cash.
+
+Mr Odhiambo collects **KSh 1,500 at 07:00 on day seven** and weekly after that, even during sleep. Check the calendar inside Stima Court for the next bill. The first week has three possible outcomes.
+
+- **Paid** — You have enough cash at collection. The balance stays in your wallet.
+- **In arrears** — He takes what you have. The shortfall plus one KSh 150 fee stays on your calendar. At 50 trust he gives you three days to clear it before losing trust.
+- **Recovered** — Take a delivery even with an empty wallet. Go home to the calendar and choose **Pay arrears**. Pay in parts if needed. Clearing the balance restores trust.
+
+There’s no interest or game over. If the next bill also leaves a balance while you still owe rent, you move to a shared room at Stima Court. Future weekly rent drops to KSh 900. Your contacts, belongings and work are safe.
 
 ### Ride K7
 
@@ -52,7 +84,7 @@ Day 1 is Monday. For a rainy run, sleep until Thursday (day 4), then sleep eight
 
 The room and district share a save on this browser and origin. Progress saves every two seconds, on interactions, when paused and when leaving. Use **Pause → Export save** before switching browsers or ports. **Import save** checks a backup before asking to replace your current game. **Restart game** resets the entire district after confirmation. The commute save stays separate.
 
-The calendar previews the day-seven rent. Collection comes in M5. [Milestone checklist, tests and remaining work](docs/MILESTONES.md).
+Baraka remembers your first answer. Offering the wrong parcel costs trust and leaves it in the bag. A late or damaged run also costs trust. Finish a clean run to rebuild it. [Milestone checklist, tests and remaining work](docs/MILESTONES.md).
 
 ## Play the original commute demo
 
@@ -67,6 +99,8 @@ On systems where Python is named `python3`, use `python3` instead. Open `http://
 ## Developer setup
 
 Compiler pinned to **Blood 0.0.26**. Read the official [Blood skill](https://github.com/anomalyco/blood/tree/dev/skills/blood) and [release notes](https://github.com/anomalyco/blood/releases/tag/v0.0.26). Pre-alpha with breaking releases; avoid unaudited crypto/TLS.
+
+On the current Windows setup the compiler and bundled skill live under `%LOCALAPPDATA%\Programs\Blood-0.0.26`. Use `bin\blood.exe` and `share\blood\skill\SKILL.md` there if Blood is missing from PATH. Confirm the version with `blood --version`.
 
 Windows: the compiler's Windows distribution is experimental. Use WSL2 Ubuntu for the simplest reproducible build, or the official Windows archive plus Clang 16+, LLVM `wasm-ld`, MSVC C++ Build Tools and Windows SDK for native Windows builds. Do not run remote scripts blindly. Review the official installer before running it. Linux/WSL:
 
@@ -105,10 +139,11 @@ blood build --target wasm32-unknown-unknown --emit cdylib -o ../web/district.was
 cd ..
 npm test
 npm run bench
+npm run bench:crowd
 npm run build
 ```
 
-With Vite running and Chrome installed, run `npm run test:browser`, `node tests/home.mjs`, `node tests/rain.mjs`, `node tests/delivery.mjs` and `node tests/delivery.mjs --ride`. Set `BASE_URL` to the server URL including the trailing slash if it differs from `http://127.0.0.1:5173/`. To play the built district locally run `python -m http.server 8765 --bind 127.0.0.1 --directory dist`.
+With Vite running and Chrome installed, run `npm run test:browser`, `npm run test:week`, `npm run test:m6`, `node tests/home.mjs`, `node tests/rain.mjs`, `node tests/delivery.mjs` and `node tests/delivery.mjs --ride`. Set `BASE_URL` to the server URL including the trailing slash if it differs from `http://127.0.0.1:5173/`. To play the built district locally run `python -m http.server 8765 --bind 127.0.0.1 --directory dist`. Run `npm run bench:render` against a production preview for a throttled cold start and an isolated renderer replay.
 
 ## Project structure
 
@@ -134,4 +169,4 @@ docs/ARCHITECTURE.md   detailed system architecture and roadmap
 ```
 
 See [architecture](docs/ARCHITECTURE.md) for the technical boundaries of the two prototypes.
-License: source remains private for now; choose and add the public license before publishing. No external game assets were used.
+The source remains private. See the [asset register](docs/ASSETS.md) and [acceptance checklist](docs/MILESTONES.md) before considering any release.

@@ -1,0 +1,109 @@
+namespace district
+
+// Debit available cash, add a single flat fee only on a short weekly collection.
+// A zero bill is a voluntary payment, never another fee. High word = remaining debt.
+@export("district_rent")
+pub fn rent(cash: u32, debt: u32, bill: u32, fee: u32) -> u64 {
+    if cash > 1000000 || debt > 1000000000 || bill > 1000000 || fee > 1000000 {
+        return std.u64.MAX
+    }
+    let due = debt + bill
+    let paid = std.num.min(cash, due)
+    let extra = if bill > 0 && due > paid { fee } else { 0 }
+    (cash - paid).to_u64() + (due - paid + extra).to_u64() * 4294967296
+}
+
+// On a short collection, grant grace only to a trusted tenant without old arrears.
+// A second unresolved bill moves the tenant to the cheaper shared room.
+@export("district_tenancy")
+pub fn tenancy(old: u32, remaining: u32, trust: u32, threshold: u32) -> u32 {
+    if remaining == 0 { return 0 }
+    if old > 0 { return 3 }
+    if trust >= threshold { return 2 }
+    1
+}
+
+@export("district_trust")
+pub fn trust_change(score: u32, gain: u32, loss: u32) -> u32 {
+    let total = std.num.min(score, 100) + std.num.min(gain, 100)
+    std.num.min(100, total - std.num.min(total, loss))
+}
+
+// 0 = information only, 1 = first chat today, 2 = chat and introduction.
+// Only Amina can introduce the player to Wanjiru, once per save.
+@export("district_conversation")
+pub fn conversation(id: u32, choice: u32, day: u32, last: u32, referral: u32) -> u32 {
+    if id >= 6 || choice != 0 || last >= day { return 0 }
+    if id == 3 && referral == 0 { return 2 }
+    1
+}
+
+// A pending day becomes the delivered marker (1) at the next midnight.
+@export("district_referral")
+pub fn recommendation(pending: u32, day: u32, introduce: u32) -> u32 {
+    if pending > 1 && day >= pending { return 1 }
+    if pending == 0 && introduce == 1 && day < std.u32.MAX { return day + 1 }
+    pending
+}
+
+@export("district_credit")
+pub fn credit(score: u32, threshold: u32, tab: u32, price: u32, limit: u32) -> u32 {
+    if score < threshold || tab > limit || price > limit - tab { return std.u32.MAX }
+    tab + price
+}
+
+// Named schedules select a node from each person's itinerary. The last two
+// people are Kevo (shelters in rain) and Dee (switches stage after the run).
+@export("district_schedule")
+pub fn schedule(id: u32, minute: u32, rain: u32, east: u32, open: u32, stock: u32, back: u32, supper: u32, close: u32) -> u32 {
+    if id == 5 { return 1 + east % 2 }
+    if minute < open || minute >= close { return 0 }
+    if id == 4 && rain != 0 { return 5 }
+    if minute < stock { return 1 }
+    if minute < back { return 2 }
+    if minute < supper { return 3 }
+    4
+}
+
+// Low bits encode centimetres from the start of the pavement, bit 16 direction.
+@export("district_pedestrian")
+pub fn pedestrian(ticks: u32, seed: u32, id: u32, length: u32, speed: u32) -> u32 {
+    if length == 0 || length > 24000 || speed > 100 { return 0 }
+    let cycle = 2 * length
+    let phase = (ticks % cycle * speed + seed % cycle + id % cycle * 1879) % cycle
+    if phase < length { return phase }
+    65536 + cycle - phase
+}
+
+test "partial rent is recoverable without compounding" {
+    assert rent(1110, 0, 1500, 150) == 540 * 4294967296
+    assert rent(600, 540, 0, 150) == 60
+    assert rent(40, 540, 0, 150) == 500 * 4294967296
+    assert tenancy(0, 540, 50, 50) == 2
+    assert tenancy(540, 100, 90, 50) == 3
+}
+
+test "bounded trust and food credit" {
+    assert trust_change(97, 5, 0) == 100
+    assert trust_change(2, 0, 10) == 0
+    assert credit(49, 50, 0, 100, 200) == std.u32.MAX
+    assert credit(50, 50, 100, 100, 200) == 200
+    assert credit(80, 50, 200, 50, 200) == std.u32.MAX
+}
+
+test "a neighbour recommends once after a daily conversation" {
+    assert conversation(3, 1, 1, 0, 0) == 0
+    assert conversation(3, 0, 1, 0, 0) == 2
+    let pending = recommendation(0, 1, 1)
+    assert pending == 2
+    assert conversation(3, 0, 1, 1, pending) == 0
+    assert recommendation(pending, 2, 0) == 1
+    assert conversation(3, 0, 2, 1, 1) == 1
+}
+
+test "stock run, shelter and pavement turn" {
+    assert schedule(1, 600, 0, 0, 360, 600, 660, 1080, 1260) == 2
+    assert schedule(4, 900, 1, 0, 360, 600, 660, 1080, 1260) == 5
+    assert pedestrian(10, 0, 0, 100, 10) == 65636
+    assert pedestrian(20, 0, 0, 100, 10) == 0
+}

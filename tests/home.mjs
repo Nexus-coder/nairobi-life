@@ -76,6 +76,7 @@ try {
   await page.getByText('Invalid or incompatible save.', { exact: false }).first().waitFor()
   await text('Restart game').click()
   await text('Replace save').click()
+  await page.getByText(/Quick start/).click()
   await text('Day 1').waitFor()
   await page.keyboard.press('Escape')
   await page.locator('input[type=file]').setInputFiles(file)

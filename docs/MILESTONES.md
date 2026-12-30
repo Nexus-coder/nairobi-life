@@ -1,6 +1,58 @@
 # Nairobi Life progress
 
-This checklist follows [the game design document, section 13](../Nairobi%20Life%20Game%20Design%20Document.md#13-coding-agent-specification-first-playable). **M4 is playable.** Chrome completed the same delivery on foot and by K7. M5 is the first-week simulation. Physical Android performance remains open across milestones.
+This checklist follows [the game design document, section 13](../Nairobi%20Life%20Game%20Design%20Document.md#13-coding-agent-specification-first-playable). **M6 is playable and the production build (`dist/`) is verified.** Day seven can end with paid rent, arrears or a cleared balance after another delivery. Shop shifts, market upgrades, water carrying, onboarding and synthesized Web Audio are implemented. Physical Android performance and first-time playtests remain open.
+
+## M6 — arrival, shop counter, upgrades and polish
+
+- [x] Add story setup (**Start my story** with name, appearance, background and dream) alongside **Quick start**, arriving at Stage A with guidance to home, breakfast and dispatch.
+- [x] Add Baraka’s shop counter shift (`sim/shop.blood`, `content/orders.json`, `web/src/render/counter.ts`, `web/src/ui/Counter.tsx`) with shelf picking, 100 g sugar scooping, cash change tray, Chapaa phone check, credit judgement, mid-order reload resume and single wage settlement.
+- [x] Add Stima market upgrades (KSh 700 mattress improving sleep recovery, KSh 400 raincoat preventing wet-path slowdown, snacks) and the water drum carry / Amina favour.
+- [x] Add synthesized Web Audio (`web/src/audio.ts`) with mute and tap-to-walk toggles persisted across reloads, plus save v6 (256 bytes) migrating v1–v5 saves.
+- [x] Record original asset and runtime software notices in [docs/ASSETS.md](ASSETS.md).
+
+### M6 verification
+
+| Check | Result |
+| --- | --- |
+| Blood 0.0.26 | Both packages passed `blood check` and `blood lint`. The VM runner passed 6 commute and 16 district tests (`sim/`). Native Windows linking remains unavailable in the current Clang environment. |
+| Node and production build | `npm test` passed 4 commute WASM/JS checks and 33 district TypeScript tests (including shop counter, scale, credit, wages, market gear, water carry, onboarding, K7, rain and rent week). `npm run build` passed TypeScript and Vite: `dist/index.html` (0.37 KB gzip), `district.wasm` (3.53 KB gzip), CSS (3.65 KB gzip), JS (235.86 KB gzip) — **~243.4 KB gzip total**. Vite prints a chunk-size warning for the 821 KB minified JS bundle. |
+| Chrome over local HTTP (`tests/m6.mjs`) | Passed against the production `dist/` preview (844 × 390 touch viewport): story setup, appearance, Stage A arrival, live Web Audio output via `AnalyserNode`, tab close/reload state parity, phone profile, sound & tap-to-walk persistence, all eight shop customers, mid-scale reload (200 g), KSh 700 wages / KSh 2,200 wallet reload, market mattress & raincoat purchases, and water drum favour. |
+| Earlier browser & benchmark checks | Trip home, rain ride, both rent outcomes and the desktop Chrome rendering benchmark passed in the preceding verification run. |
+
+### Section 9 acceptance criteria status
+
+| Criterion | Status |
+| --- | --- |
+| 1. New player reaches first pay within 10 minutes unaided (4/5 testers) | **Needs first-time players** |
+| 2. Both jobs require 3D movement or manipulation and can be failed partially | Passed in automated & unit tests |
+| 3. Player can walk every route and also ride between stages | Passed in automated & browser tests |
+| 4. Seven-day run can end with rent paid, in arrears, or recovered | Passed in automated & browser tests |
+| 5. Same seed and command log produce the same simulation state | Passed in `npm test` replay tests |
+| 6. Save, close tab, and reopen restores day, money, trust and position | Passed in `tests/m6.mjs` |
+| 7. Section 11 performance targets on a real low-end Android phone (3–4 GB RAM, Chrome) | **Needs physical phone** (15-min heat test, heap, texture memory, cold load on 10 Mbps) |
+| 8. At least 3/5 testers start day two unprompted | **Needs first-time players** |
+
+## M5 — first week
+
+- [x] Give Baraka, Wanjiru, Mr Odhiambo, Amina, Kevo and Dee scheduled meeting points. Close food service at night and during Wanjiru’s market visit. Keep delivery work available around the clock.
+- [x] Draw the six characters and 12 moving pedestrians in one instanced batch. Add directions to neighbours, gold markers, nearby conversations, tap-to-translate greetings, directions and favour advice. All new meshes are original primitives.
+- [x] Save per-person trust, recent memories and Baraka’s first impression. Limit greeting gains to once per person per day. Let Amina recommend the player to Wanjiru the next day. Penalise a wrong recipient without losing the parcel. Reflect late and damaged deliveries in trust at collection.
+- [x] Offer food on credit at Wanjiru’s bench, cap the tab at KSh 200 and support repayment. Show rent, debt and trust in **Rent & neighbours**.
+- [x] Collect weekly rent, handle partial payments, grant three days’ grace to trusted tenants and switch to cheaper shared housing after two unresolved bills. Support recovery through free delivery work and calendar payments. Keep the next bill visible on the wall.
+- [x] Migrate old saves to v5 with no retroactive bills. Validate incoming balances and social state before replacing the game. Exercise the week, replay, reloads and crowded simulation.
+
+**Tuning decisions.** Sections 5–7, 9 and 13 informed this slice. The first collection takes available cash on day 7 at 07:00. A shortfall adds KSh 150 once per unpaid bill. There is no interest. Grace postpones the trust loss until the same hour on day 10. Shared rent is KSh 900 starting with the following bill. The shared tenancy uses the existing room. Trust starts at 40 and favours unlock at 50. A daily chat, cash meal, K7 ride or referral earns 5 with the relevant person. Clean work or clearing a debt earns 10. A wrong hand-off, poor run or missed rent costs 10. These are fictional balance choices in `content/balance.json`.
+
+### M5 verification
+
+| Check | Result |
+| --- | --- |
+| Blood 0.0.26 | Both packages passed check and lint and rebuilt for WASM. The VM passed 6 commute and 13 district tests. Native Windows tests still failed at the Clang link step. See the Windows and WSL notes below. |
+| Node and production build | All 4 commute integration checks and 25 district tests passed, including live, sleep, K7 wait and exhausted-rest rent boundaries, old saves, trust, credit and duplicate repayment. TypeScript and Vite passed. About 229 KB gzip total, with a large-chunk warning for 786 KB minified JS. |
+| First-week scenarios | KSh 1,500 pays the first bill. Spending KSh 100 on food leaves KSh 250 owed including the fee. A clean delivery earns KSh 500, clearing the debt with KSh 250 left. The KSh 1,110 example leaves KSh 540 owed, unchanged at grace expiry. A second unresolved bill triggers shared housing. |
+| Chrome over local HTTP | The 844 × 390 touch test checks Amina’s greeting and gloss, saved trust, food credit and repayment, paid rent, six sleeps into arrears and a calendar repayment from a post-delivery save. Separate regressions passed movement, home, backups, rain, footbridge delivery and K7 delivery. |
+| Short production frame samples | First run at spawn showed 27 FPS desktop and 48 FPS touch-emulated. A repeat showed 60 FPS desktop and 51 FPS touch-emulated, p95 frames 16.8 and 16.9 ms, 97–98 calls and about 55,600 triangles. These headless Chrome samples do not establish phone performance. |
+| Desktop simulation | `npm run bench` ran 21.6 million input steps in 9.61 s, sampled p95 0.0033 ms. `npm run bench:crowd` added 60 schedule and 120 pedestrian evaluations per step in a separate WASM instance over the same 1,000 input days. It took 73.16 s, sampled p95 0.015 ms. Neither module grew memory. The stress clock uses input ticks and excludes rendering and snapshot allocation. |
 
 ## M4 — K7 and Thursday rain
 
@@ -51,7 +103,7 @@ This checklist follows [the game design document, section 13](../Nairobi%20Life%
 - [x] Autosave to the current browser and origin. Restore room, position, clock, cash, needs, rest and estate progress. Migrate v1 snapshots, validate backups and confirm imports and restarts.
 - [x] Exercise the loop in Chrome over HTTP using a v1 fixture near the bench. Buy a snack, reload with KSh 1,450, walk home, sleep, reload on day two, go outside, export, reject a malformed backup, restart and restore the exported game.
 
-**Design choices.** The starter bed is a woven mat. The camera switches to a separate room view at the door. At zero energy, sitting for ten real seconds advances one extra game hour and restores eight points. The calendar previews rent. Rent collection and purchasable bedding are still pending. The room and menu use original code-built geometry and typography.
+**Design choices.** The starter bed is a woven mat. The camera switches to a separate room view at the door. At zero energy, sitting for ten real seconds advances one extra game hour and restores eight points. The M2 calendar preview became a payment point in M5. Purchasable bedding is pending. The room and menu use original code-built geometry and typography.
 
 ## M3 — first pay at Baraka’s dispatch
 
@@ -64,7 +116,7 @@ Sections 2, 5.1, 6, 9 and 13 informed this slice. New games still start outside 
 - [x] Return to dispatch for a single payment. Show each delivery, damage, lateness, tip and Baraka’s response. Allow another run without a gear purchase.
 - [x] Save the job, load, deadlines, damage, first answer and completed runs in v3. Restore v1/v2 saves without changing their spawn or previous progress.
 
-**Tuning decisions.** The document sets KSh 150 per parcel and a KSh 50 tip. This build gives 120 game minutes from acceptance to hand-off, inclusive. Thirty moving jog ticks with the glass (three seconds) cause damage. A late or damaged parcel loses KSh 50 once. The tip requires all three intact and on time and at least 20 energy at collection. Wrong labels leave the parcel in the bag. M5 will add trust consequences and persistent first impressions.
+**Tuning decisions.** The document sets KSh 150 per parcel and a KSh 50 tip. This build gives 120 game minutes from acceptance to hand-off, inclusive. Thirty moving jog ticks with the glass (three seconds) cause damage. A late or damaged parcel loses KSh 50 once. The tip requires all three intact and on time and at least 20 energy at collection. Wrong labels leave the parcel in the bag. M5 added trust consequences and persistent first impressions.
 
 ### M3 verification
 
@@ -92,8 +144,9 @@ For native Windows tests install Clang 16+, MSVC C++ Build Tools and Windows SDK
 ## Remaining gameplay
 
 - [ ] **Follow-up testing.** Play the home and delivery loops on a physical Android phone, check touch ergonomics and complete the performance checklist above. Test whether four of five new players reach first pay unaided in ten minutes.
-- [ ] **Transport follow-up.** Add queues and pedestrian traffic, conductor conversations and audio cues with the M5–M6 character and sound work. The current timetable is fixed and Dee speaks through text at the stage.
-- [ ] **M5 — first week.** Add NPC schedules, dialogue, trust, wrong-recipient consequences, rent, arrears and recovery. Playtest local language and tone. Test seven-day outcomes and benchmark a crowded district.
-- [ ] **M6 — shop and polish.** Add the counter job, market upgrades including a mattress, character setup, onboarding, final art and sound. Record asset licences and run the section 9 acceptance tests.
+- [ ] **M5 field review.** Recruit five Nairobi players or writers to review the dialogue, glosses and local tone. Check that they understand the automatic debit, grace deadline and recovery route. Record whether at least three start day two unprompted.
+- [ ] **People and transport follow-up.** Add stage queues, crossing reactions and sound. Named characters currently switch between scheduled locations. Pedestrians follow three pavement lanes. Add continuous travel between appointments, more social links and the optional water-carrying favour for Amina.
+- [ ] **M5 device check.** Repeat the physical Android checklist with the full crowd, K7 and the rent screen. Profile renderer-only replay and verify cold load, memory and thermal behaviour.
+- [x] **M6 — shop and polish.** Counter job, market upgrades including mattress and raincoat, water carrying, character setup, onboarding, original code-built art, synthesized sound and asset register ([docs/ASSETS.md](ASSETS.md)) are implemented and verified in desktop/emulated Chrome. Physical Android and first-time player acceptance checks remain open above.
 
 The commute demo and district have independent saves. Use the same local address to resume or export before switching origins.

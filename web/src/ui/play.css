@@ -1,0 +1,325 @@
+.intro,
+.counter {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+.intro {
+  display: flex;
+  align-items: center;
+  padding: 3vh 6vw;
+  background: linear-gradient(90deg, #10282bfa 3%, #11272bf2 31%, #14282bb0 46%, transparent 68%);
+}
+.introCard {
+  width: min(43vw, 460px);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 8px;
+  scrollbar-color: #f8bf56 #152628;
+}
+.introCard h1 {
+  font:
+    1000 clamp(56px, 8.8vw, 130px)/0.87 'Arial Black',
+    Arial,
+    sans-serif;
+  letter-spacing: -0.07em;
+  margin: 0.32em 0;
+  text-shadow: 0 0.04em #172b2d;
+}
+.introCard h1 em {
+  color: var(--gold);
+  font-style: normal;
+}
+.introCard h2 {
+  font-size: clamp(23px, 3vw, 34px);
+  letter-spacing: -1px;
+  margin: 17px 0;
+}
+.introCard p {
+  font-size: clamp(15px, 1.42vw, 21px);
+  line-height: 1.35;
+}
+.routeTag {
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 16px;
+}
+.introCard button,
+.introCard input,
+.introCard select,
+.counter button {
+  min-height: 48px;
+  border: 1px solid #fff4;
+  border-radius: 12px;
+  padding: 0 15px;
+  font: inherit;
+  font-weight: 800;
+  background: #263c3f;
+  color: var(--cream);
+}
+.introCard label,
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 0;
+}
+.introCard input,
+.introCard select {
+  flex: 1;
+  min-width: 0;
+  user-select: text;
+}
+.swatches button {
+  min-width: 48px;
+  padding: 5px;
+}
+.swatches button:first-of-type {
+  margin-left: auto;
+}
+.swatches button[aria-pressed='true'] {
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+.swatches i {
+  width: 26px;
+  height: 26px;
+  display: block;
+  margin: auto;
+  border-radius: 100%;
+}
+.introCard .primary,
+.counter .primary,
+.introCard footer button:first-child {
+  background: var(--gold);
+  color: var(--ink);
+  border: none;
+  box-shadow: 0 4px #9d5a22;
+}
+.introCard .primary {
+  width: 100%;
+  margin: 12px 0;
+  font-size: 19px;
+  min-height: 56px;
+}
+.introCard button:disabled {
+  opacity: 0.55;
+}
+.introCard .quick {
+  background: #10272989;
+  border: 0;
+  width: 100%;
+}
+.counter {
+  touch-action: manipulation;
+  font-size: clamp(14px, 1.6vw, 22px);
+}
+.counter button {
+  background: var(--ink);
+  min-width: 48px;
+  box-shadow: 0 3px #0005;
+}
+.rushHead,
+.rushFoot {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #142a2ef7;
+  border-radius: 16px;
+  gap: 12px;
+  padding: clamp(7px, 1.3vh, 16px) 16px;
+  box-shadow: 0 4px #0004;
+}
+.rushHead {
+  top: 2%;
+}
+.rushHead strong {
+  margin: 4px 0 0;
+  font-size: 1.25em;
+}
+.timeLeft {
+  margin-left: auto;
+  color: var(--gold);
+  text-align: right;
+  font-size: 1.1em;
+}
+.rushFoot {
+  bottom: 2%;
+  min-height: 64px;
+}
+.rushFoot div {
+  margin-right: auto;
+}
+.counter .shelf {
+  position: absolute;
+  transform: translateX(-50%);
+  top: 25%;
+  height: 24%;
+  width: 13%;
+  padding: 0;
+  border: none;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  background: none;
+  box-shadow: none;
+}
+.shelf span {
+  display: block;
+  color: var(--ink);
+  background: var(--cream);
+  padding: 4px 12px;
+  border-radius: 5px;
+  box-shadow: 0 3px #542e20;
+}
+.shelf:hover span {
+  background: var(--gold);
+}
+.shelf:disabled span {
+  opacity: 0.6;
+}
+.scale,
+.coin,
+.handset {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  top: 69%;
+}
+.scale {
+  left: 18.5%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink);
+  padding: 5px;
+  border-radius: 14px;
+}
+.scale button {
+  font-size: 24px;
+  padding: 0;
+}
+.dial {
+  position: absolute;
+  overflow: hidden;
+  bottom: 110%;
+  width: 100%;
+  height: 14px;
+  left: 0;
+  background: #173337;
+  border-radius: 99px;
+  border: 2px solid #192732;
+}
+.dial i,
+.dial b {
+  position: absolute;
+  height: 100%;
+}
+.dial i {
+  background: #6ce3af;
+}
+.dial b {
+  width: 4px;
+  background: var(--gold);
+}
+.coin {
+  width: 7vw;
+  aspect-ratio: 1;
+  max-width: 76px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  color: #ffdd81 !important;
+}
+.handset {
+  left: 86%;
+  width: 18%;
+  max-width: 192px;
+}
+@media (max-height: 540px) {
+  .introCard:has(.swatches) small {
+    display: none;
+  }
+  .introCard:has(.swatches) h2 {
+    margin-top: 0;
+    font-size: 20px;
+  }
+  .introCard:has(.swatches) {
+    padding: 2px;
+    max-height: 96dvh;
+  }
+  .introCard h1 {
+    font-size: clamp(46px, 16vh, 76px);
+  }
+  .introCard h2 {
+    margin: 8px 0;
+  }
+  .introCard .primary {
+    min-height: 48px;
+    margin: 5px 0;
+  }
+  .introCard p {
+    margin: 10px 0;
+  }
+  .introCard label,
+  .swatches {
+    margin: 5px 0;
+  }
+  .introCard {
+    font-size: 14px;
+    width: min(51vw, 400px);
+  }
+  .intro {
+    padding: 2vh 3vw;
+  }
+  .rushHead,
+  .rushFoot {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+  .counter button {
+    padding: 0 8px;
+  }
+  .scale {
+    gap: 4px;
+  }
+}
+@media (orientation: portrait) {
+  .introCard {
+    width: 100%;
+    align-self: end;
+    max-height: 62dvh;
+  }
+  .intro {
+    background: linear-gradient(0deg, #13292c 40%, #13292cce 61%, transparent 80%);
+  }
+  .rushFoot {
+    flex-wrap: wrap;
+  }
+  .rushHead strong {
+    font-size: 14px;
+  }
+  .rushHead small {
+    font-size: 9px;
+  }
+  .shelf span {
+    padding: 4px;
+  }
+  .scale {
+    left: 23%;
+  }
+  .coin {
+    top: 56%;
+  }
+  .counter .coin {
+    min-width: 32px;
+  }
+  .handset {
+    width: 26%;
+    padding: 0 !important;
+  }
+}

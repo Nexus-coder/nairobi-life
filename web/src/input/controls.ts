@@ -31,6 +31,7 @@ export function controls(canvas: HTMLCanvasElement, toggle: (panel: 'pause' | 'm
     },
   }
   window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
     if ((e.code === 'Escape' || e.code === 'KeyM') && !e.repeat)
       toggle(e.code === 'KeyM' ? 'map' : 'pause')
     keys.add(e.code)

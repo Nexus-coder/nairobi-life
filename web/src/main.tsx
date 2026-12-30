@@ -4,13 +4,27 @@ import balance from '../../content/balance.json'
 import wasmUrl from '../district.wasm?url'
 import { createPort } from './sim-port'
 import { isStage, otherStage, wetPath } from './sim-port/transit'
-import { places, promptAt, type Place, isDoor, type Door, doors } from './sim-port/places'
+import {
+  places,
+  promptAt,
+  type Place,
+  isDoor,
+  isMeeting,
+  type Door,
+  doors,
+} from './sim-port/places'
 import { destination, dispatchVerb, waypoint, type Pin, type Receipt } from './sim-port/delivery'
 import { controls } from './input/controls'
 import { clamp, move } from './input/move'
 import { sceneView } from './render/scene'
 import { Hud, type Panel } from './ui/Hud'
+import { Start } from './ui/Start'
+import { Counter, type Operate } from './ui/Counter'
+import { intro, appearance } from './sim-port/profile'
+import type { Payslip } from './sim-port/shop'
+import { soundscape } from './audio'
 import './ui/style.css'
+import './ui/play.css'
 
 const hud = document.getElementById('hud')!
 async function start() {
@@ -23,6 +37,16 @@ async function start() {
   const root = createRoot(hud)
   const debug = new URLSearchParams(location.search).has('stats')
   const player = { ...world.spawn }
+  const sound = soundscape()
+  let starting = false,
+    look = 0,
+    slip: Payslip | null = null,
+    tapWalk = false
+  let destinationTap: { x: number; z: number } | null = null,
+    down: { x: number; y: number } | null = null
+  try {
+    tapWalk = localStorage.getItem('nairobi-life:tap') === 'yes'
+  } catch {}
   let panel: Panel = null
   let windowSeat = false
   let active: Place | null = null,
@@ -93,6 +117,7 @@ async function start() {
     pin = null
     eating = 0
     sync()
+    resumeRoute()
     save()
     notice('Backup restored')
     open(null)
@@ -104,7 +129,7 @@ async function start() {
     until = performance.now() + 3500
   }
   function save() {
-    if (blocked) return
+    if (blocked || starting) return
     try {
       localStorage.setItem(key, JSON.stringify(Array.from(sim.serialize())))
       saveError = ''
@@ -113,11 +138,17 @@ async function start() {
     }
   }
   function sync() {
+    destinationTap = null
     knocked = null
     const s = sim.snapshot()
     player.x = s.player.xCm / 100
     player.z = s.player.zCm / 100
-    facing = input.yaw = s.inside ? Math.PI : Math.atan2(1, 0.115)
+    const goal = waypoint(player, 'home', s.profile.tutorial)!
+    facing = input.yaw = s.inside
+      ? Math.PI
+      : s.profile.tutorial === 1
+        ? Math.atan2(goal.x - player.x, goal.z - player.z)
+        : Math.atan2(1, 0.115)
     active = null
     acc = 0
   }
@@ -132,12 +163,38 @@ async function start() {
           sim.step()
         }
         notice('Welcome back · progress restored')
-      }
+      } else starting = true
     } catch {
       blocked = true
       saveError = 'Cannot load save · restart to replace it'
     }
     sync()
+    resumeRoute()
+    open(null)
+  }
+  function resumeRoute() {
+    const p = sim.snapshot().profile
+    pin =
+      p.water || p.tutorial === 1
+        ? 'home'
+        : p.tutorial === 3
+          ? 'kibanda'
+          : p.tutorial === 4
+            ? 'dispatch'
+            : null
+  }
+  function begin(name?: string, option = 0) {
+    if (name) {
+      sim.push({ t: 'choose', dialogue: intro + name, option })
+      sim.step()
+      sim.drainEvents()
+      notice('Mum · Find the green door at Stima Court')
+      sound.call('K seven! Stima Court, last stop!')
+    }
+    starting = false
+    sync()
+    resumeRoute()
+    save()
     open(null)
   }
   let last = 0,
@@ -149,7 +206,61 @@ async function start() {
     cpu: number[] = [],
     steps: number[] = [],
     elapsed = 0
-  const input = controls(canvas, (next) => open(panel ? null : next))
+  const input = controls(canvas, (next) => {
+    if (!starting) open(panel ? null : sim.snapshot().shop ? 'pause' : next)
+  })
+  canvas.addEventListener('pointerdown', (e) => {
+    down = { x: e.clientX, y: e.clientY }
+    destinationTap = null
+  })
+  canvas.addEventListener('pointerup', (e) => {
+    if (
+      !tapWalk ||
+      !down ||
+      Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7 ||
+      panel ||
+      starting
+    )
+      return
+    const s = sim.snapshot()
+    if (s.riding || s.shop || s.rest) return
+    const point = view.groundPoint(e.clientX, e.clientY)
+    if (point && Math.hypot(point.x - player.x, point.z - player.z) < 40) destinationTap = point
+  })
+  const operate: Operate = (verb, arg) => {
+    if (verb === 'shift') {
+      if (active !== 'dispatch') return
+      sim.push({
+        t: 'playerPos',
+        xCm: Math.round(player.x * 100),
+        zCm: Math.round(player.z * 100),
+        gait: 'idle',
+      })
+    }
+    sim.push({ t: 'interact', target: 'dispatch', verb, arg })
+    sim.step()
+    const ev = sim.drainEvents().find((e) => e.type === 'interaction')
+    message = ''
+    if (ev?.error) {
+      notice(ev.error)
+      sound.cue('error')
+    } else if (ev?.slip) {
+      slip = ev.slip
+      sync()
+      open('wages')
+      sound.cue('pay')
+      return
+    } else {
+      if (verb === 'shift') {
+        pin = null
+        active = null
+      }
+      sound.cue(verb === 'coin' || verb === 'release' ? 'coin' : 'tap')
+    }
+    save()
+    if (panel) open(null)
+    else update()
+  }
   function transit(verb: 'wait' | 'board' | 'skip') {
     const before = sim.snapshot()
     const stage = before.riding ?? active
@@ -178,18 +289,34 @@ async function start() {
     sync()
     windowSeat = false
     pin = null
-    if (verb === 'board') notice('Paid Dee · KSh ' + (before.money - after.money))
+    if (verb === 'board') notice('Paid Dee · KSh ' + before.transit.quote.fare)
     if (verb === 'skip') notice('Arrived at ' + places[otherStage(stage)].name)
     open(null)
   }
-  function interact(arg?: number) {
-    if (!active || sim.snapshot().rest || performance.now() < eating) return
+  function interact(arg?: number, verb?: 'credit' | 'repay') {
+    if (!active || sim.snapshot().shop || sim.snapshot().rest || performance.now() < eating) return
     const id = active
     if (isStage(id)) {
       open('stage')
+      sound.call(
+        id === 'stageA' ? 'K seven! East bank, market!' : 'K seven! West bank, Stima Court!',
+      )
       return
     }
-    const job = sim.snapshot().job
+    const before = sim.snapshot()
+    const job = before.job
+    if (before.profile.water && (id === 'dispatch' || id === 'drum')) {
+      notice('Take the water to the green door first')
+      return
+    }
+    if ((id === 'drum' || id === 'market') && arg === undefined) {
+      open(id)
+      return
+    }
+    if (isMeeting(id) && arg === undefined) {
+      open('talk')
+      return
+    }
     if (id === 'dispatch' && !job && arg === undefined) {
       open('offer')
       return
@@ -202,6 +329,7 @@ async function start() {
     if (isDoor(id)) {
       if (knocked !== id) {
         knocked = id
+        sound.cue('door')
         notice(doors[id].name + ' answered · check your label')
         update()
         return
@@ -210,7 +338,7 @@ async function start() {
       if (!selected) return
       arg = selected.slot
     }
-    if (arg === undefined && (id === 'mat' || id === 'kibanda' || id === 'calendar')) {
+    if (!verb && arg === undefined && (id === 'mat' || id === 'kibanda' || id === 'calendar')) {
       open(id)
       return
     }
@@ -221,13 +349,48 @@ async function start() {
       zCm: Math.round(player.z * 100),
       gait: 'idle',
     })
-    sim.push({ t: 'interact', target: id, verb: id === 'dispatch' ? dispatchVerb(job) : g.verb, arg })
+    if (isMeeting(id)) {
+      const person = before.people.find((p) => p.node === id)!
+      sim.push({ t: 'choose', dialogue: person.name, option: arg! })
+    } else
+      sim.push({
+        t: 'interact',
+        target: id,
+        verb: verb ?? (id === 'dispatch' ? dispatchVerb(job) : g.verb),
+        arg,
+      })
     sim.step()
     for (const ev of sim.drainEvents()) {
       if (ev.type !== 'interaction') continue
-      if (ev.error) notice(ev.error)
-      else if (ev.receipt) {
+      if (ev.error) {
+        notice(ev.error)
+        sound.cue('error')
+      } else if (id === 'drum') {
+        sound.cue('water')
+        pin = 'home'
+        notice('Hands full · Walk to Stima Court')
+      } else if (id === 'market') {
+        pin = null
+        sound.cue('coin')
+        notice(
+          [
+            'Mattress delivered to Stima Court',
+            'Raincoat ready for wet paths',
+            'Chai and mandazi · +25 fullness',
+          ][arg!],
+        )
+      } else if (isMeeting(id)) {
+        pin = null
+        save()
+        update()
+        return
+      } else if (verb === 'repay') {
+        notice('Paid KSh ' + (before.money - sim.snapshot().money))
+        open(id === 'calendar' ? 'calendar' : 'kibanda')
+        return
+      } else if (ev.receipt) {
         receipt = ev.receipt
+        sound.cue('pay')
         pin = null
         active = null
         message = ''
@@ -251,20 +414,52 @@ async function start() {
       } else if (id === 'home' || id === 'exit') {
         sync()
         if (pin === 'home') pin = null
-        notice(id === 'home' ? 'Mat on the left · calendar on the back wall' : 'Back on the street')
+        sound.cue('door')
+        if (before.profile.water)
+          notice(
+            before.profile.water === 2
+              ? 'Water delivered · Amina gained trust'
+              : 'Water delivered home',
+          )
+        else if (before.profile.tutorial === 1)
+          notice('Mr Odhiambo · Here’s your key. Rent is due on day 7.')
+        else if (before.profile.tutorial === 2) {
+          pin = 'kibanda'
+          notice('Find Wanjiru’s striped awning')
+        } else
+          notice(
+            id === 'home' ? 'Mat on the left · calendar on the back wall' : 'Back on the street',
+          )
       } else if (id === 'mat') {
-        notice('Awake · energy ' + sim.snapshot().energy + '%')
+        const after = sim.snapshot()
+        notice(
+          before.rent.dueDay !== after.rent.dueDay
+            ? 'Rent · ' +
+                after.rent.status +
+                (after.rent.debt ? ' · KSh ' + after.rent.debt + ' due' : '')
+            : 'Awake · energy ' + after.energy + '%',
+        )
       } else if (id === 'kibanda') {
         const meal = balance.meals[arg!]
-        notice(meal.name + ' · −KSh ' + meal.price)
+        notice(meal.name + (verb === 'credit' ? ' · Tab +KSh ' : ' · −KSh ') + meal.price)
         eating = performance.now() + 1900
         pin = null
+        if (before.profile.tutorial === 3) {
+          pin = 'dispatch'
+          notice('Wanjiru · Baraka is hiring across the road')
+        }
       }
     }
     save()
     open(null)
   }
   window.addEventListener('keydown', (e) => {
+    if (starting || sim.snapshot().shop) return
+    if (e.code === 'Tab' && (!panel || panel === 'phone')) {
+      e.preventDefault()
+      if (!e.repeat) open(panel ? null : 'phone')
+      return
+    }
     if (!panel && !e.repeat && e.code === 'KeyE') interact()
     if (!panel && !e.repeat && e.code === 'KeyQ') {
       const job = sim.snapshot().job
@@ -279,9 +474,39 @@ async function start() {
   })
   function update() {
     const snap = sim.snapshot()
+    if (starting) {
+      root.render(<Start begin={begin} preview={(v) => (look = v)} />)
+      return
+    }
+    if (snap.shop && !panel) {
+      root.render(
+        <Counter
+          shift={snap.shop}
+          pause={() => open('pause')}
+          operate={operate}
+          message={saveError || (performance.now() < until ? message : '')}
+        />,
+      )
+      return
+    }
     root.render(
       <Hud
         snap={snap}
+        operate={operate}
+        slip={slip}
+        sound={sound.enabled()}
+        toggleSound={() => {
+          sound.toggle()
+          update()
+        }}
+        tapWalk={tapWalk}
+        toggleWalk={() => {
+          tapWalk = !tapWalk
+          try {
+            localStorage.setItem('nairobi-life:tap', tapWalk ? 'yes' : 'no')
+          } catch {}
+          update()
+        }}
         transit={transit}
         windowSeat={windowSeat}
         changeView={() => {
@@ -313,6 +538,8 @@ async function start() {
     )
   }
   function open(next: Panel) {
+    destinationTap = null
+    sound.pause(next === 'pause' || next === 'reset' || next === 'import')
     if (next) save()
     panel = next
     input.reset()
@@ -327,6 +554,8 @@ async function start() {
     sim.init(1)
     sync()
     save()
+    starting = true
+    look = 0
     input.rise = 0.4
     acc = 0
     open(null)
@@ -337,6 +566,12 @@ async function start() {
   window.addEventListener('pagehide', save)
   function frame(now: number) {
     requestAnimationFrame(frame)
+    if (starting && !document.hidden) {
+      const snap = sim.snapshot()
+      Object.assign(snap.profile, appearance(look))
+      view.preview(snap, now)
+      return
+    }
     if (panel || document.hidden) return
     const begin = performance.now()
     const delta = last ? now - last : 0,
@@ -346,16 +581,32 @@ async function start() {
     if (before.inside) input.yaw = Math.PI
     const { side, forward, jog: requested } = input.axes()
     const jog = requested && before.canJog
+    if (side || forward || before.shop || before.riding) destinationTap = null
     const seated = now < eating || before.rest > 0
-    const walking = !!(side || forward) && !seated && !before.riding
+    const walking =
+      !!(side || forward || destinationTap) && !seated && !before.riding && !before.shop
     if (walking) {
-      const vx = Math.sin(input.yaw) * forward - Math.cos(input.yaw) * side
-      const vz = Math.cos(input.yaw) * forward + Math.sin(input.yaw) * side
+      let vx = Math.sin(input.yaw) * forward - Math.cos(input.yaw) * side
+      let vz = Math.cos(input.yaw) * forward + Math.sin(input.yaw) * side
+      const prev = { ...player }
+      if (destinationTap) {
+        const angle = Math.atan2(destinationTap.x - player.x, destinationTap.z - player.z)
+        vx = Math.sin(angle)
+        vz = Math.cos(angle)
+      }
       const stride =
         dt *
         (jog ? balance.jog : balance.walk) *
-        (before.weather === 'rain' && wetPath(player.x, player.z) ? balance.wetPathSpeed : 1)
+        (before.weather === 'rain' && !before.profile.coat && wetPath(player.x, player.z)
+          ? balance.wetPathSpeed
+          : 1)
       move(player, vx * stride, vz * stride, before.inside ? view.roomBoxes : view.boxes)
+      if (
+        destinationTap &&
+        (Math.hypot(destinationTap.x - player.x, destinationTap.z - player.z) < 0.2 ||
+          (dt > 0 && Math.hypot(prev.x - player.x, prev.z - player.z) < stride * 0.1))
+      )
+        destinationTap = null
       const angle = Math.atan2(vx, vz) - facing
       facing += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, dt * 15)
       if (!input.drag) input.rise += (0.4 - input.rise) * dt * 2
@@ -364,7 +615,7 @@ async function start() {
     while (acc >= balance.stepMs) {
       acc -= balance.stepMs
       const startStep = performance.now()
-      if (!before.riding)
+      if (!before.riding && !before.shop)
         sim.push({
           t: 'playerPos',
           xCm: Math.round(player.x * 100),
@@ -393,17 +644,32 @@ async function start() {
       nextSave = now + 2000
     }
     const snap = sim.snapshot()
+    sound.frame(snap, walking, jog)
     if (snap.riding) {
       player.x = snap.player.xCm / 100
       player.z = snap.player.zCm / 100
     }
-    active = snap.riding
-      ? null
-      : now < eating
-        ? 'kibanda'
-        : seated
-          ? null
-          : promptAt(player, snap.inside, facing)
+    active =
+      snap.riding || snap.shop
+        ? null
+        : now < eating
+          ? 'kibanda'
+          : seated
+            ? null
+            : promptAt(player, snap.inside, facing, snap.people)
+    if (snap.profile.water && (active === 'drum' || active === 'dispatch' || isStage(active)))
+      active = null
+    if (isMeeting(pin)) {
+      const person = before.people.find((p) => p.node === pin)
+      if (person) pin = snap.people[person.id].node
+      else if (!snap.people.some((p) => p.node === pin)) pin = null
+    }
+    if (before.rent.dueDay !== snap.rent.dueDay) {
+      save()
+      notice(
+        'Rent · ' + snap.rent.status + (snap.rent.debt ? ' · KSh ' + snap.rent.debt + ' due' : ''),
+      )
+    }
     if (
       active &&
       isDoor(active) &&
@@ -414,11 +680,13 @@ async function start() {
     )
       active = null
     if (active !== knocked) knocked = null
-    if (snap.job?.damaged && !before.job?.damaged) notice('Glass damaged · walk the rest of the way')
+    if (snap.job?.damaged && !before.job?.damaged)
+      notice('Glass damaged · walk the rest of the way')
     const target =
-      snap.inside || snap.riding
+      snap.inside || snap.riding || snap.shop
         ? undefined
-        : (waypoint(player, pin ?? destination(snap.job, null)) ?? world.route[snap.visited])
+        : (waypoint(player, pin ?? destination(snap.job, null), snap.profile.tutorial) ??
+          world.route[snap.visited])
     const {
       projected: v,
       calls,
@@ -456,9 +724,13 @@ async function start() {
       const minY = screenX < (small ? 245 : 340) ? (small ? 205 : 288) : small ? 92 : 174
       marker.style.left = screenX + 'px'
       marker.style.top =
-        clamp(off ? innerHeight * 0.54 : ((1 - v.y) * innerHeight) / 2, minY, innerHeight - 65) + 'px'
+        clamp(off ? innerHeight * 0.54 : ((1 - v.y) * innerHeight) / 2, minY, innerHeight - 65) +
+        'px'
       document.getElementById('meters')!.textContent =
-        (off && left ? '‹ ' : '') + Math.ceil(Math.hypot(dx, dz)) + ' m' + (off && !left ? ' ›' : '')
+        (off && left ? '‹ ' : '') +
+        Math.ceil(Math.hypot(dx, dz)) +
+        ' m' +
+        (off && !left ? ' ›' : '')
     }
     if (now >= refresh) {
       update()

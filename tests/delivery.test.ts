@@ -100,6 +100,8 @@ test('rattle survives reload, only moving while carrying glass causes damage', (
   }
   assert.equal(a.pay().receipt?.pay, 400)
   assert.equal(b.pay().receipt?.pay, 500)
+  assert.equal(a.sim.snapshot().people[0].trust, balance.trust.start - balance.trust.mistake)
+  assert.equal(b.sim.snapshot().people[0].trust, balance.trust.start + balance.trust.goodRun)
 })
 test('deadline is inclusive, damage and lateness cannot double-charge, replay matches', () => {
   const r = run()

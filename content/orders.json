@@ -1,0 +1,10 @@
+[
+  {"name":"Mali","item":2,"price":70,"tender":100,"scoops":0,"kind":"cash"},
+  {"name":"Nasra","item":3,"price":90,"tender":100,"scoops":5,"kind":"cash"},
+  {"name":"Otieno","item":0,"price":80,"tender":0,"scoops":0,"kind":"mobile","paid":true},
+  {"name":"Zuri","item":1,"price":60,"tender":0,"scoops":0,"kind":"credit","regular":true},
+  {"name":"Kamau","item":3,"price":60,"tender":0,"scoops":3,"kind":"mobile","paid":false},
+  {"name":"Njeri","item":2,"price":70,"tender":0,"scoops":0,"kind":"credit","regular":false},
+  {"name":"Atieno","item":1,"price":60,"tender":200,"scoops":0,"kind":"cash"},
+  {"name":"Kito","item":3,"price":150,"tender":200,"scoops":8,"kind":"cash"}
+]
