@@ -132,7 +132,23 @@ function MapView({
         ctx.fillText('K7 ' + stop.name.slice(-1), stop.x, stop.z - 6.5)
       }
     }
-    if (pin) {
+    // Keep the house over Stima Court so the player arrow stays visible at the door.
+    const homeSelected = pin === 'home'
+    ctx.save()
+    ctx.translate(places.home.x, places.home.z)
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.arc(0, -8, 5.6, Math.PI * 0.75, Math.PI * 2.25)
+    ctx.closePath()
+    ctx.fillStyle = homeSelected ? '#ffcd31' : '#105859'
+    ctx.fill()
+    ctx.strokeStyle = homeSelected ? '#153943' : '#fff7dd'
+    ctx.lineWidth = 0.7
+    ctx.stroke()
+    ctx.fillStyle = ctx.strokeStyle
+    ctx.fill(new Path2D('M-4 -8 L0 -11.6 L4 -8 H3 V-5 H1 V-7.6 H-1 V-5 H-3 V-8 Z'))
+    ctx.restore()
+    if (pin && !homeSelected) {
       ctx.fillStyle = '#ffcd31'
       ctx.fillRect(places[pin].x - 2, places[pin].z - 2, 4, 4)
       ctx.strokeRect(places[pin].x - 2, places[pin].z - 2, 4, 4)
@@ -159,7 +175,7 @@ function MapView({
   })
   return (
     <canvas
-      aria-label="District map, north is up"
+      aria-label="District map, north is up. The house marks your home at Stima Court."
       ref={ref}
       width={full ? 960 : 320}
       height={full ? 400 : 320}
@@ -197,6 +213,9 @@ type Props = {
   toggleSound: () => void
   tapWalk: boolean
   toggleWalk: () => void
+  fullscreen: boolean
+  fullscreenSupported: boolean
+  toggleFullscreen: () => void
   transit: (verb: 'wait' | 'board' | 'skip') => void
   windowSeat: boolean
   changeView: () => void
@@ -227,6 +246,9 @@ export function Hud({
   toggleSound,
   tapWalk,
   toggleWalk,
+  fullscreen,
+  fullscreenSupported,
+  toggleFullscreen,
   transit,
   windowSeat,
   changeView,
@@ -840,6 +862,9 @@ export function Hud({
                 <div className="options">
                   <button onClick={toggleSound}>Sound · {sound ? 'On' : 'Off'}</button>
                   <button onClick={toggleWalk}>Tap to walk · {tapWalk ? 'On' : 'Off'}</button>
+                  <button disabled={!fullscreenSupported} onClick={toggleFullscreen}>
+                    Full screen · {!fullscreenSupported ? 'Unavailable' : fullscreen ? 'On' : 'Off'}
+                  </button>
                   {snap.shop && <button onClick={() => open('quit')}>Leave shift</button>}
                 </div>
                 <p>

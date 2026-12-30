@@ -41,7 +41,19 @@ async function start() {
   let starting = false,
     look = 0,
     slip: Payslip | null = null,
-    tapWalk = false
+    tapWalk = false,
+    fullscreen = Boolean(document.fullscreenElement)
+  const fullscreenSupported = Boolean(document.fullscreenEnabled)
+  function toggleFullscreen() {
+    if (!fullscreenSupported) return
+    const task = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen()
+    task.catch(() => {
+      notice('Could not toggle full screen')
+      update()
+    })
+  }
   let destinationTap: { x: number; z: number } | null = null,
     down: { x: number; y: number } | null = null
   try {
@@ -507,6 +519,9 @@ async function start() {
           } catch {}
           update()
         }}
+        fullscreen={fullscreen}
+        fullscreenSupported={fullscreenSupported}
+        toggleFullscreen={toggleFullscreen}
         transit={transit}
         windowSeat={windowSeat}
         changeView={() => {
@@ -562,6 +577,10 @@ async function start() {
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && !panel) open('pause')
+  })
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen = Boolean(document.fullscreenElement)
+    update()
   })
   window.addEventListener('pagehide', save)
   function frame(now: number) {
